@@ -26,10 +26,9 @@ Production layout:
        - `https://<your-app>.vercel.app/auth/callback`
        - `http://localhost:3000/auth/callback` (keep for local dev)
    - Google Cloud Console → OAuth client → **Authorized JavaScript origins** also add:
-       - `https://<your-app>.vercel.app`
+     - `https://<your-app>.vercel.app`
    - Vercel env: set `NEXT_PUBLIC_APP_URL=https://<your-app>.vercel.app` then redeploy
 5. Copy URL, anon key, and **service role** key into the host env panels (never into client bundles).
-
 
 ---
 

@@ -60,28 +60,28 @@ You need a live Supabase project before Google login and RLS acceptance work:
 
 ### Web (`apps/web`)
 
-| Variable                                                         | Purpose                                          |
-| ---------------------------------------------------------------- | ------------------------------------------------ |
+| Variable                                                         | Purpose                                             |
+| ---------------------------------------------------------------- | --------------------------------------------------- |
 | `NEXT_PUBLIC_APP_URL`                                            | Public site origin (OAuth redirects; set on Vercel) |
-| `NEXT_PUBLIC_SUPABASE_URL`                                       | Supabase project URL                             |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY`                                  | Browser / RLS-scoped key                         |
-| `SUPABASE_SERVICE_ROLE_KEY`                                      | Server-only admin key (never expose)             |
-| `LLM_PROVIDER`                                                   | `xai` (default) or `anthropic`                   |
-| `XAI_API_KEY` / `XAI_MODEL` / `XAI_BASE_URL`                     | Grok via xAI                                     |
-| `ANTHROPIC_API_KEY` / `ANTHROPIC_MODEL`                          | Claude                                           |
-| `DAILY_TOKEN_CAP`                                                | Per-user daily LLM token budget (default 200k)   |
-| `EMBEDDING_API_KEY` / `EMBEDDING_MODEL` / `EMBEDDING_DIMENSIONS` | Voyage embeddings                                |
-| `EMBEDDING_BASE_URL`                                             | Voyage API base URL                              |
-| `RETRIEVAL_MATCH_COUNT` / `RETRIEVAL_CANDIDATE_COUNT`            | Hybrid retrieval sizes                           |
-| `RERANK_ENABLED` / `RERANK_TOP_K`                                | Optional larger-candidate top-K trim             |
-| `WORKER_BASE_URL`                                                | Worker base URL                                  |
-| `WORKER_SHARED_SECRET`                                           | Shared secret for wake / protected worker routes |
-| `STORAGE_BUCKET`                                                 | Private PDF bucket (default `documents`)         |
-| `MAX_PDF_MB`                                                     | Upload size limit                                |
-| `RATE_LIMIT_CHAT_PER_MINUTE` / `RATE_LIMIT_UPLOAD_PER_MINUTE`    | Per-user API rate limits                         |
-| `MAX_DOCUMENTS_PER_USER` / `MAX_STORAGE_MB_PER_USER`             | Quotas                                           |
-| `MAX_CONVERSATION_MESSAGES`                                      | Chat history window                              |
-| `SENTRY_DSN` / `NEXT_PUBLIC_SENTRY_DSN`                          | Optional error tracking                          |
+| `NEXT_PUBLIC_SUPABASE_URL`                                       | Supabase project URL                                |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY`                                  | Browser / RLS-scoped key                            |
+| `SUPABASE_SERVICE_ROLE_KEY`                                      | Server-only admin key (never expose)                |
+| `LLM_PROVIDER`                                                   | `xai` (default) or `anthropic`                      |
+| `XAI_API_KEY` / `XAI_MODEL` / `XAI_BASE_URL`                     | Grok via xAI                                        |
+| `ANTHROPIC_API_KEY` / `ANTHROPIC_MODEL`                          | Claude                                              |
+| `DAILY_TOKEN_CAP`                                                | Per-user daily LLM token budget (default 200k)      |
+| `EMBEDDING_API_KEY` / `EMBEDDING_MODEL` / `EMBEDDING_DIMENSIONS` | Voyage embeddings                                   |
+| `EMBEDDING_BASE_URL`                                             | Voyage API base URL                                 |
+| `RETRIEVAL_MATCH_COUNT` / `RETRIEVAL_CANDIDATE_COUNT`            | Hybrid retrieval sizes                              |
+| `RERANK_ENABLED` / `RERANK_TOP_K`                                | Optional larger-candidate top-K trim                |
+| `WORKER_BASE_URL`                                                | Worker base URL                                     |
+| `WORKER_SHARED_SECRET`                                           | Shared secret for wake / protected worker routes    |
+| `STORAGE_BUCKET`                                                 | Private PDF bucket (default `documents`)            |
+| `MAX_PDF_MB`                                                     | Upload size limit                                   |
+| `RATE_LIMIT_CHAT_PER_MINUTE` / `RATE_LIMIT_UPLOAD_PER_MINUTE`    | Per-user API rate limits                            |
+| `MAX_DOCUMENTS_PER_USER` / `MAX_STORAGE_MB_PER_USER`             | Quotas                                              |
+| `MAX_CONVERSATION_MESSAGES`                                      | Chat history window                                 |
+| `SENTRY_DSN` / `NEXT_PUBLIC_SENTRY_DSN`                          | Optional error tracking                             |
 
 ### Worker (`apps/worker`)
 
