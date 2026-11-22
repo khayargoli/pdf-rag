@@ -1,0 +1,357 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+
+import { MessageBubble } from "@/components/chat/message-bubble";
+import { PdfViewer } from "@/components/chat/pdf-viewer";
+import { Button } from "@/components/ui/button";
+import type { Citation } from "@/lib/chat/citations";
+
+type Conversation = {
+  id: string;
+  title: string | null;
+  updated_at: string;
+};
+
+type ChatMessage = {
+  id: string;
+  role: "user" | "assistant";
+  content: string;
+  citations: Citation[];
+};
+
+type DocOption = { id: string; filename: string };
+
+export function ChatPageClient({ documents }: { documents: DocOption[] }) {
+  const [conversations, setConversations] = useState<Conversation[]>([]);
+  const [conversationId, setConversationId] = useState<string | null>(null);
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [input, setInput] = useState("");
+  const [selectedDocIds, setSelectedDocIds] = useState<string[]>([]);
+  const [streaming, setStreaming] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [activeCitation, setActiveCitation] = useState<Citation | null>(null);
+  const abortRef = useRef<AbortController | null>(null);
+  const bottomRef = useRef<HTMLDivElement | null>(null);
+
+  const loadConversations = useCallback(async () => {
+    const res = await fetch("/api/conversations");
+    const body = await res.json().catch(() => ({}));
+    if (res.ok) setConversations(body.conversations ?? []);
+  }, []);
+
+  const loadMessages = useCallback(async (id: string) => {
+    const res = await fetch(`/api/conversations/${id}/messages`);
+    const body = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(body.error ?? "Failed to load messages");
+    setMessages(
+      (body.messages ?? []).map(
+        (row: {
+          id: string;
+          role: "user" | "assistant";
+          content: string;
+          citations?: Citation[];
+        }) => ({
+          id: row.id,
+          role: row.role,
+          content: row.content,
+          citations: (row.citations as Citation[]) ?? [],
+        }),
+      ),
+    );
+  }, []);
+
+  useEffect(() => {
+    void loadConversations();
+  }, [loadConversations]);
+
+  useEffect(() => {
+    bottomRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [messages, streaming]);
+
+  async function selectConversation(id: string) {
+    setConversationId(id);
+    setError(null);
+    setActiveCitation(null);
+    try {
+      await loadMessages(id);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to load chat");
+    }
+  }
+
+  function startNewChat() {
+    abortRef.current?.abort();
+    setConversationId(null);
+    setMessages([]);
+    setError(null);
+    setActiveCitation(null);
+  }
+
+  function toggleDoc(id: string) {
+    setSelectedDocIds((prev) =>
+      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id],
+    );
+  }
+
+  async function sendMessage() {
+    const text = input.trim();
+    if (!text || streaming) return;
+
+    setInput("");
+    setError(null);
+    setStreaming(true);
+
+    const tempUserId = `temp-user-${Date.now()}`;
+    const tempAssistantId = `temp-assistant-${Date.now()}`;
+    setMessages((prev) => [
+      ...prev,
+      { id: tempUserId, role: "user", content: text, citations: [] },
+      { id: tempAssistantId, role: "assistant", content: "", citations: [] },
+    ]);
+
+    const controller = new AbortController();
+    abortRef.current = controller;
+
+    try {
+      const res = await fetch("/api/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        signal: controller.signal,
+        body: JSON.stringify({
+          message: text,
+          conversationId: conversationId ?? undefined,
+          documentIds: selectedDocIds.length ? selectedDocIds : undefined,
+        }),
+      });
+
+      if (!res.ok || !res.body) {
+        const body = await res.json().catch(() => ({}));
+        throw new Error(body.error ?? `Chat failed (${res.status})`);
+      }
+
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = "";
+      let eventName = "message";
+      let streamed = "";
+      let nextCitations: Citation[] = [];
+
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+        const chunks = buffer.split("\n");
+        buffer = chunks.pop() ?? "";
+
+        for (const line of chunks) {
+          if (line.startsWith("event:")) {
+            eventName = line.slice(6).trim();
+            continue;
+          }
+          if (!line.startsWith("data:")) continue;
+          const payload = line.slice(5).trim();
+          if (!payload) continue;
+          const data = JSON.parse(payload) as Record<string, unknown>;
+
+          if (eventName === "meta") {
+            if (typeof data.conversationId === "string") {
+              setConversationId(data.conversationId);
+            }
+            nextCitations = (data.citations as Citation[]) ?? [];
+            setMessages((prev) =>
+              prev.map((m) =>
+                m.id === tempAssistantId ? { ...m, citations: nextCitations } : m,
+              ),
+            );
+          } else if (eventName === "token") {
+            streamed += String(data.text ?? "");
+            const snapshot = streamed;
+            setMessages((prev) =>
+              prev.map((m) =>
+                m.id === tempAssistantId ? { ...m, content: snapshot } : m,
+              ),
+            );
+          } else if (eventName === "done") {
+            if (typeof data.conversationId === "string") {
+              setConversationId(data.conversationId);
+            }
+            const finalCitations = (data.citations as Citation[]) ?? nextCitations;
+            setMessages((prev) =>
+              prev.map((m) =>
+                m.id === tempAssistantId
+                  ? {
+                      ...m,
+                      id: String(data.messageId ?? m.id),
+                      content: streamed || m.content,
+                      citations: finalCitations,
+                    }
+                  : m,
+              ),
+            );
+            void loadConversations();
+          } else if (eventName === "error") {
+            throw new Error(String(data.error ?? "Chat failed"));
+          }
+        }
+      }
+    } catch (err) {
+      if ((err as Error).name === "AbortError") {
+        setError("Generation stopped.");
+      } else {
+        setError(err instanceof Error ? err.message : "Chat failed");
+        setMessages((prev) =>
+          prev.filter((m) => m.id !== tempAssistantId || m.content.length > 0),
+        );
+      }
+    } finally {
+      setStreaming(false);
+      abortRef.current = null;
+    }
+  }
+
+  const docFilterLabel = useMemo(() => {
+    if (selectedDocIds.length === 0) return "All documents";
+    if (selectedDocIds.length === 1) {
+      return documents.find((d) => d.id === selectedDocIds[0])?.filename ?? "1 document";
+    }
+    return `${selectedDocIds.length} documents`;
+  }, [documents, selectedDocIds]);
+
+  return (
+    <div className="flex min-h-0 flex-1">
+      <aside className="flex w-56 shrink-0 flex-col border-r border-neutral-200 bg-neutral-50">
+        <div className="border-b border-neutral-200 p-3">
+          <Button type="button" className="w-full" onClick={startNewChat}>
+            New chat
+          </Button>
+        </div>
+        <div className="flex-1 overflow-y-auto p-2">
+          {conversations.length === 0 ? (
+            <p className="px-2 py-3 text-xs text-muted-foreground">No conversations yet.</p>
+          ) : (
+            conversations.map((c) => (
+              <button
+                key={c.id}
+                type="button"
+                className={`mb-1 w-full rounded-md px-2 py-2 text-left text-xs ${
+                  conversationId === c.id
+                    ? "bg-white font-medium shadow-sm"
+                    : "hover:bg-white/70"
+                }`}
+                onClick={() => void selectConversation(c.id)}
+              >
+                <span className="line-clamp-2">{c.title || "Untitled"}</span>
+              </button>
+            ))
+          )}
+        </div>
+      </aside>
+
+      <section className="flex min-w-0 flex-1 flex-col">
+        <div className="border-b border-neutral-200 px-4 py-3">
+          <h1 className="text-lg font-semibold">Chat</h1>
+          <p className="text-xs text-muted-foreground">
+            Answers only from your PDFs · filter: {docFilterLabel}
+          </p>
+          {documents.length > 0 ? (
+            <div className="mt-2 flex flex-wrap gap-2">
+              {documents.map((doc) => {
+                const active = selectedDocIds.includes(doc.id);
+                return (
+                  <button
+                    key={doc.id}
+                    type="button"
+                    className={`rounded-md border px-2 py-1 text-xs ${
+                      active
+                        ? "border-neutral-900 bg-neutral-900 text-white"
+                        : "border-neutral-200 bg-white text-neutral-700"
+                    }`}
+                    onClick={() => toggleDoc(doc.id)}
+                  >
+                    {doc.filename}
+                  </button>
+                );
+              })}
+              {selectedDocIds.length > 0 ? (
+                <button
+                  type="button"
+                  className="text-xs text-muted-foreground underline"
+                  onClick={() => setSelectedDocIds([])}
+                >
+                  Clear filter
+                </button>
+              ) : null}
+            </div>
+          ) : (
+            <p className="mt-2 text-xs text-amber-700">
+              No ready documents yet — upload and ingest a PDF first.
+            </p>
+          )}
+        </div>
+
+        <div className="flex-1 space-y-3 overflow-y-auto px-4 py-4">
+          {messages.length === 0 ? (
+            <p className="text-sm text-muted-foreground">
+              Ask a question about your uploaded PDFs. Citations open the source page.
+            </p>
+          ) : (
+            messages.map((message) => (
+              <MessageBubble
+                key={message.id}
+                role={message.role}
+                content={message.content}
+                citations={message.citations}
+                onCitationClick={setActiveCitation}
+              />
+            ))
+          )}
+          <div ref={bottomRef} />
+        </div>
+
+        {error ? <p className="px-4 text-sm text-red-700">{error}</p> : null}
+
+        <form
+          className="border-t border-neutral-200 p-4"
+          onSubmit={(event) => {
+            event.preventDefault();
+            void sendMessage();
+          }}
+        >
+          <div className="flex gap-2">
+            <textarea
+              className="min-h-12 flex-1 rounded-md border border-neutral-200 px-3 py-2 text-sm"
+              placeholder="Ask about your documents…"
+              value={input}
+              disabled={streaming}
+              onChange={(e) => setInput(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && !e.shiftKey) {
+                  e.preventDefault();
+                  void sendMessage();
+                }
+              }}
+            />
+            {streaming ? (
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => abortRef.current?.abort()}
+              >
+                Stop
+              </Button>
+            ) : (
+              <Button type="submit" disabled={!input.trim()}>
+                Send
+              </Button>
+            )}
+          </div>
+        </form>
+      </section>
+
+      {activeCitation ? (
+        <PdfViewer citation={activeCitation} onClose={() => setActiveCitation(null)} />
+      ) : null}
+    </div>
+  );
+}

@@ -1,0 +1,24 @@
+{
+  "name": "pdf-rag",
+  "private": true,
+  "workspaces": [
+    "apps/*"
+  ],
+  "scripts": {
+    "dev": "npm run dev -w @pdf-rag/web",
+    "build": "npm run build -w @pdf-rag/web",
+    "lint": "npm run lint -w @pdf-rag/web",
+    "test": "npm run test -w @pdf-rag/web",
+    "eval:retrieval": "apps/worker/.venv/Scripts/python eval/run_retrieval_eval.py --k 5",
+    "eval:judge": "apps/worker/.venv/Scripts/python eval/run_answer_judge.py --provider xai --limit 3",
+    "format": "prettier --write \"**/*.{ts,tsx,js,jsx,json,md,css}\"",
+    "format:check": "prettier --check \"**/*.{ts,tsx,js,jsx,json,md,css}\""
+  },
+  "devDependencies": {
+    "prettier": "^3.5.3",
+    "prettier-plugin-tailwindcss": "^0.6.11"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

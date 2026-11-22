@@ -1,0 +1,35 @@
+# Render Blueprint — optional one-click style deploy for the ingestion worker.
+# Dashboard: New → Blueprint → select this file, or create a Docker web service manually.
+# Docs: docs/deployment.md
+
+services:
+  - type: web
+    name: pdf-rag-worker
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    plan: starter
+    healthCheckPath: /health
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: STORAGE_BUCKET
+        value: documents
+      - key: EMBEDDING_API_KEY
+        sync: false
+      - key: EMBEDDING_MODEL
+        value: voyage-4
+      - key: EMBEDDING_DIMENSIONS
+        value: "1024"
+      - key: WORKER_SHARED_SECRET
+        sync: false
+      - key: MAX_PDF_MB
+        value: "50"
+      - key: MAX_PDF_PAGES
+        value: "500"
+      - key: POLL_INTERVAL_SECONDS
+        value: "2"

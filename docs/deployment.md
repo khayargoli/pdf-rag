@@ -1,0 +1,138 @@
+# Deployment guide (Phase 9)
+
+Production layout:
+
+| Surface | Host | Notes |
+| --- | --- | --- |
+| `apps/web` | **Vercel** | Next.js App Router, Node runtime for chat |
+| `apps/worker` | **Render** (Docker) | FastAPI + Tesseract image; Railway/Fly work the same way |
+| Data | **Supabase** | Auth, Postgres + pgvector, private Storage |
+
+---
+
+## 1. Supabase (before deploys)
+
+1. Create/link the project and apply migrations:
+   ```bash
+   supabase link --project-ref <ref>
+   supabase db push
+   ```
+2. Confirm migration `20260322000006_document_size_bytes.sql` is applied (storage quotas).
+3. Ensure the private `documents` bucket exists and Google OAuth redirect includes your Vercel URL:
+   - `https://<your-app>.vercel.app/auth/callback`
+4. Copy URL, anon key, and **service role** key into the host env panels (never into client bundles).
+
+---
+
+## 2. Deploy web → Vercel
+
+### Project settings (monorepo)
+
+| Setting | Value |
+| --- | --- |
+| Root Directory | `apps/web` |
+| Framework Preset | Next.js |
+| Build Command | `cd ../.. && npm install && npm run build -w @pdf-rag/web` |
+| Install Command | `npm install` (from repo root via the build command above), or set Root to repo and override |
+| Output | Next.js default |
+| Node | 20.x |
+
+If Vercel is linked at the **repo root**, set:
+
+- **Root Directory:** `apps/web`
+- **Include source files outside root:** enabled (needed for the npm workspace)
+- Or deploy with:
+  - Install: `npm install` at monorepo root
+  - Build: `npm run build -w @pdf-rag/web`
+
+Recommended: import the Git repo, set Root Directory to `apps/web`, and use a root `vercel.json` (see below) if the workspace install fails.
+
+### Environment variables (Vercel)
+
+Copy from `apps/web/.env.example`. Required for production:
+
+- `NEXT_PUBLIC_SUPABASE_URL`
+- `NEXT_PUBLIC_SUPABASE_ANON_KEY`
+- `SUPABASE_SERVICE_ROLE_KEY` (**server only**)
+- `LLM_PROVIDER` + matching provider keys/models
+- `EMBEDDING_API_KEY` / `EMBEDDING_MODEL` / `EMBEDDING_DIMENSIONS`
+- `WORKER_BASE_URL` (public HTTPS URL of the worker, e.g. `https://pdf-rag-worker.onrender.com`)
+- `WORKER_SHARED_SECRET` (same value as worker)
+- Quotas / limits (optional overrides): `DAILY_TOKEN_CAP`, `RATE_LIMIT_*`, `MAX_DOCUMENTS_PER_USER`, `MAX_STORAGE_MB_PER_USER`, `MAX_CONVERSATION_MESSAGES`
+- Observability (optional): `SENTRY_DSN`, `NEXT_PUBLIC_SENTRY_DSN`, `SENTRY_AUTH_TOKEN`, `SENTRY_ORG`, `SENTRY_PROJECT`
+
+Set `ENABLE_DEV_RETRIEVE=false` in production.
+
+### After deploy
+
+1. Open the Vercel URL → sign in with a fresh account.
+2. Confirm middleware redirects unauthenticated users to `/login`.
+3. Set `WORKER_BASE_URL` to the live worker and redeploy if needed.
+
+---
+
+## 3. Deploy worker → Render (Docker)
+
+### Build
+
+```bash
+cd apps/worker
+docker build -t pdf-rag-worker .
+docker run --rm -p 8000:8000 --env-file .env pdf-rag-worker
+curl http://localhost:8000/health
+```
+
+Health response should include `"status":"ok"` and `"worker_loop":"running"`.
+
+The image installs **Tesseract** (`tesseract-ocr` + English data) so OCR-capable tooling is available in production even if the current parse path marks low-text pages without OCR.
+
+### Render Web Service
+
+1. New → Web Service → connect the repo.
+2. **Root directory:** `apps/worker`
+3. **Runtime:** Docker
+4. **Dockerfile path:** `Dockerfile`
+5. **Health check path:** `/health`
+6. **Instance:** at least 1 always-on instance (free/sleeping tiers delay ingest).
+
+### Worker env vars (Render)
+
+Copy from `apps/worker/.env.example`:
+
+- `DATABASE_URL` (Supabase Postgres connection string; prefer pooler if offered)
+- `SUPABASE_URL`
+- `SUPABASE_SERVICE_ROLE_KEY`
+- `STORAGE_BUCKET=documents`
+- `EMBEDDING_*`
+- `WORKER_SHARED_SECRET` (must match Vercel)
+- Limits: `MAX_PDF_MB`, `MAX_PDF_PAGES`, chunk/poll settings
+- Optional: `SENTRY_DSN`, `CORS_ALLOW_ORIGINS` (usually leave empty — wake is server-to-server from Vercel)
+
+### Railway / Fly.io
+
+Same Docker image:
+
+- **Railway:** Dockerfile in `apps/worker`, healthcheck `/health`, set the env vars above.
+- **Fly.io:** `fly launch` from `apps/worker`, set `[http_service] internal_port = 8000` and health check on `/health`.
+
+---
+
+## 4. Wire web ↔ worker
+
+1. Deploy worker first; note its HTTPS base URL.
+2. Set Vercel `WORKER_BASE_URL` + matching `WORKER_SHARED_SECRET`.
+3. Upload a PDF → document should move `uploaded → queued → processing → ready`.
+4. If status sticks on `queued`, check worker logs and that `DATABASE_URL` points at the same Supabase project.
+
+---
+
+## 5. Smoke test (fresh account)
+
+1. Sign up / Google login on production.
+2. Upload a small text PDF (< 5 MB).
+3. Wait until status is `ready`.
+4. Ask a grounded question in Chat; confirm streaming + citation chip opens the PDF page.
+5. Ask something absent from the PDF; expect an honest “not found” style answer.
+6. Confirm a second account cannot see the first account’s documents (RLS).
+
+See also [security-checklist.md](./security-checklist.md) and [runbook.md](./runbook.md).

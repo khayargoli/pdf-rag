@@ -1,0 +1,10 @@
+node_modules
+.next
+dist
+build
+coverage
+*.lock
+apps/worker/.venv
+apps/worker/__pycache__
+supabase/.branches
+supabase/.temp

@@ -1,0 +1,16 @@
+# Minimal Supabase CLI config. Run `supabase link` after creating a project.
+# Docs: https://supabase.com/docs/guides/cli
+
+project_id = "pdf-rag"
+
+[api]
+enabled = true
+port = 54321
+
+[db]
+port = 54322
+major_version = 15
+
+[studio]
+enabled = true
+port = 54323

@@ -1,0 +1,32 @@
+[project]
+name = "pdf-rag-worker"
+version = "0.1.0"
+description = "PDF ingestion worker for the PDF RAG app"
+requires-python = ">=3.11"
+dependencies = [
+  "fastapi==0.115.12",
+  "uvicorn[standard]==0.34.2",
+  "pydantic-settings==2.9.1",
+  "httpx==0.28.1",
+  "psycopg[binary]==3.3.9",
+  "pymupdf==1.26.6",
+  "sentry-sdk[fastapi]==2.29.1",
+]
+
+[project.optional-dependencies]
+dev = [
+  "pytest==8.3.5",
+  "ruff==0.11.8",
+]
+
+[build-system]
+requires = ["setuptools>=75.0.0"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["app*"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
