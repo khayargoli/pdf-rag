@@ -2,11 +2,11 @@
 
 Production layout:
 
-| Surface | Host | Notes |
-| --- | --- | --- |
-| `apps/web` | **Vercel** | Next.js App Router, Node runtime for chat |
+| Surface       | Host                | Notes                                                    |
+| ------------- | ------------------- | -------------------------------------------------------- |
+| `apps/web`    | **Vercel**          | Next.js App Router, Node runtime for chat                |
 | `apps/worker` | **Render** (Docker) | FastAPI + Tesseract image; Railway/Fly work the same way |
-| Data | **Supabase** | Auth, Postgres + pgvector, private Storage |
+| Data          | **Supabase**        | Auth, Postgres + pgvector, private Storage               |
 
 ---
 
@@ -18,9 +18,18 @@ Production layout:
    supabase db push
    ```
 2. Confirm migration `20260322000006_document_size_bytes.sql` is applied (storage quotas).
-3. Ensure the private `documents` bucket exists and Google OAuth redirect includes your Vercel URL:
-   - `https://<your-app>.vercel.app/auth/callback`
-4. Copy URL, anon key, and **service role** key into the host env panels (never into client bundles).
+3. Ensure the private `documents` bucket exists.
+4. **Auth URLs (fixes “sign-in sends me to localhost”):**
+   - Supabase → **Authentication** → **URL Configuration**:
+     - **Site URL:** `https://<your-app>.vercel.app` (not `http://localhost:3000`)
+     - **Redirect URLs** allow list must include:
+       - `https://<your-app>.vercel.app/auth/callback`
+       - `http://localhost:3000/auth/callback` (keep for local dev)
+   - Google Cloud Console → OAuth client → **Authorized JavaScript origins** also add:
+       - `https://<your-app>.vercel.app`
+   - Vercel env: set `NEXT_PUBLIC_APP_URL=https://<your-app>.vercel.app` then redeploy
+5. Copy URL, anon key, and **service role** key into the host env panels (never into client bundles).
+
 
 ---
 
@@ -28,14 +37,14 @@ Production layout:
 
 ### Project settings (monorepo)
 
-| Setting | Value |
-| --- | --- |
-| Root Directory | `apps/web` |
-| Framework Preset | Next.js |
-| Build Command | `cd ../.. && npm install && npm run build -w @pdf-rag/web` |
-| Install Command | `npm install` (from repo root via the build command above), or set Root to repo and override |
-| Output | Next.js default |
-| Node | 20.x |
+| Setting          | Value                                                                                        |
+| ---------------- | -------------------------------------------------------------------------------------------- |
+| Root Directory   | `apps/web`                                                                                   |
+| Framework Preset | Next.js                                                                                      |
+| Build Command    | `cd ../.. && npm install && npm run build -w @pdf-rag/web`                                   |
+| Install Command  | `npm install` (from repo root via the build command above), or set Root to repo and override |
+| Output           | Next.js default                                                                              |
+| Node             | 20.x                                                                                         |
 
 If Vercel is linked at the **repo root**, set:
 
@@ -98,11 +107,11 @@ left blank, Render looks for `./Dockerfile` and fails with
 2. **Runtime:** Docker
 3. Pick **one** of these path setups (do not mix them):
 
-   | Setting | Value (repo-root build) | Value (worker as root) |
-   | --- | --- | --- |
-   | Root Directory | *(leave empty)* | `apps/worker` |
-   | Dockerfile Path | `./apps/worker/Dockerfile` | `./Dockerfile` |
-   | Docker Build Context Directory | `./apps/worker` | `.` |
+   | Setting                        | Value (repo-root build)    | Value (worker as root) |
+   | ------------------------------ | -------------------------- | ---------------------- |
+   | Root Directory                 | _(leave empty)_            | `apps/worker`          |
+   | Dockerfile Path                | `./apps/worker/Dockerfile` | `./Dockerfile`         |
+   | Docker Build Context Directory | `./apps/worker`            | `.`                    |
 
 4. **Health check path:** `/health`
 5. **Instance:** at least 1 always-on instance (free/sleeping tiers delay ingest).

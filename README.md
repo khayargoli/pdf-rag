@@ -62,6 +62,7 @@ You need a live Supabase project before Google login and RLS acceptance work:
 
 | Variable                                                         | Purpose                                          |
 | ---------------------------------------------------------------- | ------------------------------------------------ |
+| `NEXT_PUBLIC_APP_URL`                                            | Public site origin (OAuth redirects; set on Vercel) |
 | `NEXT_PUBLIC_SUPABASE_URL`                                       | Supabase project URL                             |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY`                                  | Browser / RLS-scoped key                         |
 | `SUPABASE_SERVICE_ROLE_KEY`                                      | Server-only admin key (never expose)             |

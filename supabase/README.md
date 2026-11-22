@@ -55,13 +55,18 @@ Email/password is **not** used. Google only.
 1. Create OAuth credentials in [Google Cloud Console](https://console.cloud.google.com/) (type: **Web application**).
 2. Authorized JavaScript origins:
    - `http://localhost:3000`
+   - `https://<your-app>.vercel.app` (production)
 3. Authorized redirect URIs (this is Supabase's callback, not the Next.js one):
    - `https://<project-ref>.supabase.co/auth/v1/callback`
 4. In Supabase → **Authentication** → **Providers** → **Google**: enable and paste Client ID / Secret.
 5. In Supabase → **Authentication** → **URL configuration**:
-   - Site URL: `http://localhost:3000`
-   - Redirect URLs allow list: `http://localhost:3000/auth/callback`
-6. Copy project URL + anon key + service role key into `apps/web/.env.local` and `apps/worker/.env`.
+   - Site URL: `http://localhost:3000` locally, or `https://<your-app>.vercel.app` in production
+   - Redirect URLs allow list (add all you use):
+     - `http://localhost:3000/auth/callback`
+     - `https://<your-app>.vercel.app/auth/callback`
+   - If production `redirectTo` is missing from this list, Supabase falls back to **Site URL** (often localhost).
+6. On Vercel set `NEXT_PUBLIC_APP_URL=https://<your-app>.vercel.app`.
+7. Copy project URL + anon key + service role key into `apps/web/.env.local` and `apps/worker/.env`.
 
 ## 6. Apply Phase 1 migrations
 

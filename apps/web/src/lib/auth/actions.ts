@@ -3,14 +3,17 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 
+import { getAppOrigin } from "@/lib/auth/app-url";
 import { createClient } from "@/lib/supabase/server";
 
 export async function signInWithGoogle(formData?: FormData) {
   const supabase = await createClient();
   const headerStore = await headers();
-  const origin = headerStore.get("origin");
 
-  if (!origin) {
+  let origin: string;
+  try {
+    origin = getAppOrigin(headerStore);
+  } catch {
     redirect("/login?error=missing_origin");
   }
 
