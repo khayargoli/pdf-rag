@@ -88,12 +88,27 @@ The image installs **Tesseract** (`tesseract-ocr` + English data) so OCR-capable
 
 ### Render Web Service
 
-1. New → Web Service → connect the repo.
-2. **Root directory:** `apps/worker`
-3. **Runtime:** Docker
-4. **Dockerfile path:** `Dockerfile`
-5. **Health check path:** `/health`
-6. **Instance:** at least 1 always-on instance (free/sleeping tiers delay ingest).
+The Dockerfile lives under `apps/worker/`, not the repo root. If Root Directory is
+left blank, Render looks for `./Dockerfile` and fails with
+`open Dockerfile: no such file or directory`.
+
+**Option A — Web Service settings (recommended if you already created a service):**
+
+1. New → Web Service → connect `khayargoli/pdf-rag`.
+2. **Runtime:** Docker
+3. Pick **one** of these path setups (do not mix them):
+
+   | Setting | Value (repo-root build) | Value (worker as root) |
+   | --- | --- | --- |
+   | Root Directory | *(leave empty)* | `apps/worker` |
+   | Dockerfile Path | `./apps/worker/Dockerfile` | `./Dockerfile` |
+   | Docker Build Context Directory | `./apps/worker` | `.` |
+
+4. **Health check path:** `/health`
+5. **Instance:** at least 1 always-on instance (free/sleeping tiers delay ingest).
+
+**Option B — Blueprint:** use the root [`render.yaml`](../render.yaml), which already sets
+`dockerfilePath` / `dockerContext` to `./apps/worker`.
 
 ### Worker env vars (Render)
 

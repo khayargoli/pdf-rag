@@ -1,0 +1,35 @@
+# Render Blueprint (repo root) — monorepo-safe paths for the ingestion worker.
+# New → Blueprint → connect this GitHub repo, or set these paths on an existing
+# Docker Web Service if the build says "open Dockerfile: no such file".
+
+services:
+  - type: web
+    name: pdf-rag-worker
+    runtime: docker
+    dockerfilePath: ./apps/worker/Dockerfile
+    dockerContext: ./apps/worker
+    plan: starter
+    healthCheckPath: /health
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: STORAGE_BUCKET
+        value: documents
+      - key: EMBEDDING_API_KEY
+        sync: false
+      - key: EMBEDDING_MODEL
+        value: voyage-4
+      - key: EMBEDDING_DIMENSIONS
+        value: "1024"
+      - key: WORKER_SHARED_SECRET
+        sync: false
+      - key: MAX_PDF_MB
+        value: "50"
+      - key: MAX_PDF_PAGES
+        value: "500"
+      - key: POLL_INTERVAL_SECONDS
+        value: "2"

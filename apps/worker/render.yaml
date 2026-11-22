@@ -1,5 +1,5 @@
-# Render Blueprint — optional one-click style deploy for the ingestion worker.
-# Dashboard: New → Blueprint → select this file, or create a Docker web service manually.
+# Prefer the repo-root render.yaml when connecting the GitHub monorepo.
+# This file is only correct if Render Root Directory is set to apps/worker.
 # Docs: docs/deployment.md
 
 services:
