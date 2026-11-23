@@ -22,14 +22,16 @@ export function MessageBubble({
     <div className={cn("flex", role === "user" ? "justify-end" : "justify-start")}>
       <div
         className={cn(
-          "max-w-[85%] space-y-2 rounded-lg px-3 py-2 text-sm",
+          "max-w-[85%] space-y-2 rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed",
           role === "user"
-            ? "bg-neutral-900 text-neutral-50"
-            : "border border-neutral-200 bg-white text-neutral-900",
+            ? "bg-[var(--ink)] text-white"
+            : "border border-[var(--line)] bg-white text-[var(--ink)] shadow-sm",
         )}
       >
         <div className="whitespace-pre-wrap break-words">
-          {role === "assistant" ? renderWithCitations(content, citationMap, onCitationClick) : content}
+          {role === "assistant"
+            ? renderWithCitations(content, citationMap, onCitationClick)
+            : content}
         </div>
         {role === "assistant" && citations.length > 0 ? (
           <div className="flex flex-wrap gap-1.5 pt-1">
@@ -37,7 +39,7 @@ export function MessageBubble({
               <button
                 key={`${citation.chunkId}-${citation.sourceId}`}
                 type="button"
-                className="rounded-md border border-neutral-200 bg-neutral-50 px-2 py-0.5 text-xs text-neutral-700 hover:bg-neutral-100"
+                className="rounded-full border border-[var(--line)] bg-[var(--blueprint-soft)] px-2.5 py-0.5 text-xs font-medium text-[var(--blueprint)] hover:border-[var(--blueprint)]"
                 onClick={() => onCitationClick?.(citation)}
               >
                 [{citation.sourceId}] {citation.filename} p.{citation.pageStart}
@@ -66,7 +68,7 @@ function renderWithCitations(
       <button
         key={index}
         type="button"
-        className="mx-0.5 inline rounded bg-sky-50 px-1 font-medium text-sky-800 hover:bg-sky-100"
+        className="mx-0.5 inline rounded-md bg-[var(--blueprint-soft)] px-1 font-semibold text-[var(--blueprint)] hover:bg-[var(--mist)]"
         onClick={() => onCitationClick?.(citation)}
       >
         [{sourceId}]

@@ -2,18 +2,18 @@ import { cn } from "@/lib/utils";
 import type { DocumentStatus } from "@/lib/documents/types";
 
 const STYLES: Record<DocumentStatus, string> = {
-  uploaded: "bg-neutral-100 text-neutral-700",
-  queued: "bg-amber-50 text-amber-800",
-  processing: "bg-sky-50 text-sky-800",
-  ready: "bg-emerald-50 text-emerald-800",
-  failed: "bg-red-50 text-red-800",
+  uploaded: "bg-[var(--muted)] text-[var(--ink-soft)]",
+  queued: "bg-amber-100 text-amber-900",
+  processing: "bg-[var(--blueprint-soft)] text-[var(--blueprint)]",
+  ready: "bg-emerald-100 text-emerald-900",
+  failed: "bg-[var(--danger-soft)] text-[var(--danger)]",
 };
 
 export function StatusBadge({ status }: { status: DocumentStatus }) {
   return (
     <span
       className={cn(
-        "inline-flex items-center rounded-md px-2 py-0.5 text-xs font-medium capitalize",
+        "inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold capitalize",
         STYLES[status],
       )}
     >

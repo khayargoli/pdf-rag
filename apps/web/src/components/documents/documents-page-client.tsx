@@ -68,12 +68,15 @@ export function DocumentsPageClient({
   }, [userId, refresh]);
 
   return (
-    <main className="flex flex-1 flex-col gap-6 p-8">
-      <div className="space-y-1">
-        <h1 className="text-2xl font-semibold tracking-tight">Documents</h1>
-        <p className="text-sm text-muted-foreground">
-          Upload PDFs directly to private storage. Status updates live as the
-          worker processes them.
+    <main className="flex flex-1 flex-col gap-6 p-6 sm:p-8">
+      <div className="space-y-2">
+        <p className="text-xs font-semibold tracking-[0.16em] text-[var(--blueprint)] uppercase">
+          Library
+        </p>
+        <h1 className="amp-brand text-3xl text-[var(--ink)] sm:text-4xl">Documents</h1>
+        <p className="max-w-2xl font-[family-name:var(--font-serif)] text-base text-[var(--ink-soft)]">
+          Upload PDFs straight to private storage. Status updates live as AskMyPDFs
+          ingests them for chat.
         </p>
       </div>
 

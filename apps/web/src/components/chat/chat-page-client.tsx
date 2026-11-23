@@ -181,11 +181,11 @@ export function ChatPageClient({ documents }: { documents: DocOption[] }) {
               prev.map((m) =>
                 m.id === tempAssistantId
                   ? {
-                      ...m,
-                      id: String(data.messageId ?? m.id),
-                      content: streamed || m.content,
-                      citations: finalCitations,
-                    }
+                    ...m,
+                    id: String(data.messageId ?? m.id),
+                    content: streamed || m.content,
+                    citations: finalCitations,
+                  }
                   : m,
               ),
             );
@@ -220,9 +220,9 @@ export function ChatPageClient({ documents }: { documents: DocOption[] }) {
 
   return (
     <div className="flex min-h-0 flex-1">
-      <aside className="flex w-56 shrink-0 flex-col border-r border-neutral-200 bg-neutral-50">
-        <div className="border-b border-neutral-200 p-3">
-          <Button type="button" className="w-full" onClick={startNewChat}>
+      <aside className="flex w-56 shrink-0 flex-col border-r border-[var(--line)] bg-white/70">
+        <div className="border-b border-[var(--line)] p-3">
+          <Button type="button" variant="accent" className="w-full" onClick={startNewChat}>
             New chat
           </Button>
         </div>
@@ -234,11 +234,10 @@ export function ChatPageClient({ documents }: { documents: DocOption[] }) {
               <button
                 key={c.id}
                 type="button"
-                className={`mb-1 w-full rounded-md px-2 py-2 text-left text-xs ${
-                  conversationId === c.id
-                    ? "bg-white font-medium shadow-sm"
-                    : "hover:bg-white/70"
-                }`}
+                className={`mb-1 w-full rounded-xl px-2.5 py-2 text-left text-xs transition-colors ${conversationId === c.id
+                    ? "bg-[var(--ink)] font-medium text-white"
+                    : "hover:bg-[var(--blueprint-soft)]"
+                  }`}
                 onClick={() => void selectConversation(c.id)}
               >
                 <span className="line-clamp-2">{c.title || "Untitled"}</span>
@@ -249,8 +248,8 @@ export function ChatPageClient({ documents }: { documents: DocOption[] }) {
       </aside>
 
       <section className="flex min-w-0 flex-1 flex-col">
-        <div className="border-b border-neutral-200 px-4 py-3">
-          <h1 className="text-lg font-semibold">Chat</h1>
+        <div className="border-b border-[var(--line)] bg-white/50 px-4 py-3">
+          <h1 className="amp-brand text-2xl text-[var(--ink)]">Chat</h1>
           <p className="text-xs text-muted-foreground">
             Answers only from your PDFs · filter: {docFilterLabel}
           </p>
@@ -262,11 +261,10 @@ export function ChatPageClient({ documents }: { documents: DocOption[] }) {
                   <button
                     key={doc.id}
                     type="button"
-                    className={`rounded-md border px-2 py-1 text-xs ${
-                      active
-                        ? "border-neutral-900 bg-neutral-900 text-white"
-                        : "border-neutral-200 bg-white text-neutral-700"
-                    }`}
+                    className={`rounded-full border px-2.5 py-1 text-xs font-medium ${active
+                        ? "border-[var(--ink)] bg-[var(--ink)] text-white"
+                        : "border-[var(--line)] bg-white text-[var(--ink-soft)]"
+                      }`}
                     onClick={() => toggleDoc(doc.id)}
                   >
                     {doc.filename}
@@ -284,7 +282,7 @@ export function ChatPageClient({ documents }: { documents: DocOption[] }) {
               ) : null}
             </div>
           ) : (
-            <p className="mt-2 text-xs text-amber-700">
+            <p className="mt-2 text-xs text-amber-800">
               No ready documents yet — upload and ingest a PDF first.
             </p>
           )}
@@ -292,7 +290,7 @@ export function ChatPageClient({ documents }: { documents: DocOption[] }) {
 
         <div className="flex-1 space-y-3 overflow-y-auto px-4 py-4">
           {messages.length === 0 ? (
-            <p className="text-sm text-muted-foreground">
+            <p className="font-[family-name:var(--font-serif)] text-base text-[var(--ink-soft)]">
               Ask a question about your uploaded PDFs. Citations open the source page.
             </p>
           ) : (
@@ -309,10 +307,10 @@ export function ChatPageClient({ documents }: { documents: DocOption[] }) {
           <div ref={bottomRef} />
         </div>
 
-        {error ? <p className="px-4 text-sm text-red-700">{error}</p> : null}
+        {error ? <p className="px-4 text-sm text-[var(--danger)]">{error}</p> : null}
 
         <form
-          className="border-t border-neutral-200 p-4"
+          className="border-t border-[var(--line)] bg-white/70 p-4"
           onSubmit={(event) => {
             event.preventDefault();
             void sendMessage();
@@ -320,7 +318,7 @@ export function ChatPageClient({ documents }: { documents: DocOption[] }) {
         >
           <div className="flex gap-2">
             <textarea
-              className="min-h-12 flex-1 rounded-md border border-neutral-200 px-3 py-2 text-sm"
+              className="min-h-12 flex-1 rounded-2xl border border-[var(--line)] bg-white px-3 py-2.5 text-sm outline-none focus:border-[var(--blueprint)] focus:ring-2 focus:ring-[var(--blueprint)]/20"
               placeholder="Ask about your documents…"
               value={input}
               disabled={streaming}
@@ -341,7 +339,7 @@ export function ChatPageClient({ documents }: { documents: DocOption[] }) {
                 Stop
               </Button>
             ) : (
-              <Button type="submit" disabled={!input.trim()}>
+              <Button type="submit" variant="accent" disabled={!input.trim()}>
                 Send
               </Button>
             )}

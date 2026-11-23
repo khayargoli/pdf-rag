@@ -39,7 +39,7 @@ export function DocumentsTable({ documents, onDeleted }: DocumentsTableProps) {
 
   if (documents.length === 0) {
     return (
-      <p className="rounded-lg border border-neutral-200 bg-white px-4 py-8 text-center text-sm text-muted-foreground">
+      <p className="rounded-2xl border border-[var(--line)] bg-white/80 px-4 py-10 text-center text-sm text-muted-foreground">
         No documents yet. Upload a PDF to get started.
       </p>
     );
@@ -47,27 +47,27 @@ export function DocumentsTable({ documents, onDeleted }: DocumentsTableProps) {
 
   return (
     <div className="space-y-2">
-      {error ? <p className="text-sm text-red-700">{error}</p> : null}
-      <div className="overflow-x-auto rounded-lg border border-neutral-200 bg-white">
+      {error ? <p className="text-sm text-[var(--danger)]">{error}</p> : null}
+      <div className="overflow-x-auto rounded-2xl border border-[var(--line)] bg-white/90 shadow-[0_16px_40px_-34px_rgba(11,19,32,0.4)]">
         <table className="min-w-full text-left text-sm">
-          <thead className="border-b border-neutral-200 bg-neutral-50 text-xs uppercase tracking-wide text-muted-foreground">
+          <thead className="border-b border-[var(--line)] bg-[var(--blueprint-soft)]/50 text-xs uppercase tracking-wide text-[var(--ink-soft)]">
             <tr>
-              <th className="px-4 py-3 font-medium">Filename</th>
-              <th className="px-4 py-3 font-medium">Status</th>
-              <th className="px-4 py-3 font-medium">Pages</th>
-              <th className="px-4 py-3 font-medium">Uploaded</th>
-              <th className="px-4 py-3 font-medium">
+              <th className="px-4 py-3 font-semibold">Filename</th>
+              <th className="px-4 py-3 font-semibold">Status</th>
+              <th className="px-4 py-3 font-semibold">Pages</th>
+              <th className="px-4 py-3 font-semibold">Uploaded</th>
+              <th className="px-4 py-3 font-semibold">
                 <span className="sr-only">Actions</span>
               </th>
             </tr>
           </thead>
           <tbody>
             {documents.map((doc) => (
-              <tr key={doc.id} className="border-b border-neutral-100 last:border-0">
+              <tr key={doc.id} className="border-b border-[var(--line)]/70 last:border-0">
                 <td className="px-4 py-3">
-                  <div className="font-medium text-neutral-900">{doc.filename}</div>
+                  <div className="font-medium text-[var(--ink)]">{doc.filename}</div>
                   {doc.error_message ? (
-                    <div className="mt-0.5 text-xs text-red-600">{doc.error_message}</div>
+                    <div className="mt-0.5 text-xs text-[var(--danger)]">{doc.error_message}</div>
                   ) : null}
                 </td>
                 <td className="px-4 py-3">

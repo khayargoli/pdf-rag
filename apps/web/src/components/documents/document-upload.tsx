@@ -86,14 +86,14 @@ export function DocumentUpload({ maxPdfMb, onUploaded }: DocumentUploadProps) {
           void handleFiles(event.dataTransfer.files);
         }}
         className={cn(
-          "flex flex-col items-center justify-center gap-3 rounded-lg border border-dashed border-neutral-300 bg-white px-6 py-10 text-center transition-colors",
-          dragging && "border-neutral-900 bg-neutral-50",
+          "flex flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-[var(--line)] bg-white/80 px-6 py-10 text-center shadow-[0_16px_40px_-32px_rgba(11,19,32,0.35)] transition-colors",
+          dragging && "border-[var(--accent)] bg-[var(--blueprint-soft)]/40",
           busy && "pointer-events-none opacity-70",
         )}
       >
-        <Upload className="h-8 w-8 text-neutral-500" aria-hidden />
+        <Upload className="h-8 w-8 text-[var(--blueprint)]" aria-hidden />
         <div className="space-y-1">
-          <p className="text-sm font-medium text-neutral-900">
+          <p className="text-sm font-semibold text-[var(--ink)]">
             Drag and drop a PDF here
           </p>
           <p className="text-sm text-muted-foreground">
@@ -125,9 +125,9 @@ export function DocumentUpload({ maxPdfMb, onUploaded }: DocumentUploadProps) {
             <span>Uploading…</span>
             <span>{progress.percent}%</span>
           </div>
-          <div className="h-2 overflow-hidden rounded-full bg-neutral-100">
+          <div className="h-2 overflow-hidden rounded-full bg-[var(--muted)]">
             <div
-              className="h-full rounded-full bg-neutral-900 transition-[width]"
+              className="h-full rounded-full bg-[var(--accent)] transition-[width]"
               style={{ width: `${progress.percent}%` }}
             />
           </div>

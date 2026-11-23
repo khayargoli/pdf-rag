@@ -20,7 +20,7 @@ export default async function AuthenticatedLayout({
   const email = userData.user?.email ?? null;
 
   return (
-    <div className="flex min-h-screen bg-background">
+    <div className="flex min-h-screen bg-[var(--paper)]">
       <AppSidebar email={email} />
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">{children}</div>
     </div>
