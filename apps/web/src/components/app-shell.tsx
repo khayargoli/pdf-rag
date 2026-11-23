@@ -32,7 +32,7 @@ export function AppShell({ email, children }: AppShellProps) {
   }, [open]);
 
   return (
-    <div className="flex min-h-[100dvh] bg-[var(--paper)]">
+    <div className="flex h-[100dvh] overflow-hidden bg-[var(--paper)]">
       <div className="hidden md:flex">
         <AppSidebar email={email} />
       </div>
@@ -62,8 +62,8 @@ export function AppShell({ email, children }: AppShellProps) {
         </div>
       </div>
 
-      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex items-center justify-between gap-3 border-b border-[var(--line)] bg-[var(--paper)]/95 px-3 py-3 backdrop-blur md:hidden">
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+        <header className="z-30 flex shrink-0 items-center justify-between gap-3 border-b border-[var(--line)] bg-[var(--paper)]/95 px-3 py-3 backdrop-blur md:hidden">
           <BrandMark markClassName="h-8 w-8" />
           <Button
             type="button"
@@ -76,7 +76,9 @@ export function AppShell({ email, children }: AppShellProps) {
             {open ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
           </Button>
         </header>
-        <div className="flex min-h-0 min-w-0 flex-1 flex-col">{children}</div>
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+          {children}
+        </div>
       </div>
     </div>
   );

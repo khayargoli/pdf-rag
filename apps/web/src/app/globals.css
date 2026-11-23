@@ -152,6 +152,23 @@ body {
   }
 }
 
+@keyframes chat-typing-dot {
+  0%,
+  60%,
+  100% {
+    opacity: 0.35;
+    transform: translateY(0);
+  }
+  30% {
+    opacity: 1;
+    transform: translateY(-2px);
+  }
+}
+
+.chat-typing-dot {
+  animation: chat-typing-dot 1s ease-in-out infinite;
+}
+
 .amp-hero-mark path {
   stroke-dasharray: 240;
   animation: amp-draw 1.4s ease forwards;

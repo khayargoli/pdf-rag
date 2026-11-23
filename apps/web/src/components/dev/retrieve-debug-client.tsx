@@ -53,7 +53,7 @@ export function RetrieveDebugClient({ documents }: { documents: DocOption[] }) {
   }
 
   return (
-    <main className="flex flex-1 flex-col gap-6 p-8">
+    <main className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto p-8">
       <div className="space-y-1">
         <h1 className="text-2xl font-semibold tracking-tight">Retrieval debug</h1>
         <p className="text-sm text-muted-foreground">
