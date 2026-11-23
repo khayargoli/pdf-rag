@@ -1,7 +1,7 @@
 "use client";
 
 import { Minus, Plus, RotateCcw } from "lucide-react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Document, Page, pdfjs } from "react-pdf";
 
 import { Button } from "@/components/ui/button";
@@ -50,6 +50,7 @@ export function PdfViewer({ citation, onClose }: PdfViewerProps) {
   const [zoom, setZoom] = useState(DEFAULT_ZOOM);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [pdfData, setPdfData] = useState<Uint8Array | null>(null);
   const [width, setWidth] = useState(DEFAULT_WIDTH);
   const [resizing, setResizing] = useState(false);
   const [pageWidth, setPageWidth] = useState(480);
@@ -61,12 +62,47 @@ export function PdfViewer({ citation, onClose }: PdfViewerProps) {
   }, []);
 
   useEffect(() => {
-    if (!citation) return;
+    if (!citation) {
+      setPdfData(null);
+      return;
+    }
+
+    let cancelled = false;
+    const controller = new AbortController();
+
     setError(null);
     setLoading(true);
+    setPdfData(null);
     setPage(citation.pageStart);
     setPageCount(null);
     setZoom(DEFAULT_ZOOM);
+
+    void (async () => {
+      try {
+        const res = await fetch(`/api/documents/${citation.documentId}/file?raw=1`, {
+          credentials: "same-origin",
+          signal: controller.signal,
+        });
+        if (!res.ok) {
+          const body = await res.json().catch(() => ({}));
+          throw new Error(
+            typeof body.error === "string" ? body.error : `Failed to load PDF (${res.status})`,
+          );
+        }
+        const buffer = await res.arrayBuffer();
+        if (cancelled) return;
+        setPdfData(new Uint8Array(buffer));
+      } catch (err) {
+        if (cancelled || (err as Error).name === "AbortError") return;
+        setLoading(false);
+        setError(err instanceof Error ? err.message : "Failed to load PDF");
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+      controller.abort();
+    };
   }, [citation]);
 
   useEffect(() => {
@@ -78,7 +114,7 @@ export function PdfViewer({ citation, onClose }: PdfViewerProps) {
     measure();
     window.addEventListener("resize", measure);
     return () => window.removeEventListener("resize", measure);
-  }, [width, citation]);
+  }, [width, citation, pdfData]);
 
   useEffect(() => {
     function onWindowResize() {
@@ -134,9 +170,14 @@ export function PdfViewer({ citation, onClose }: PdfViewerProps) {
     };
   }, [onPointerMove, stopResize]);
 
+  const fileSource = useMemo(() => {
+    if (!pdfData) return null;
+    // Clone so the PDF.js worker can transfer the buffer without emptying state.
+    return { data: pdfData.slice() };
+  }, [pdfData]);
+
   if (!citation) return null;
 
-  const fileUrl = `/api/documents/${citation.documentId}/file?raw=1`;
   const renderedWidth = Math.floor(pageWidth * zoom);
 
   return (
@@ -197,7 +238,7 @@ export function PdfViewer({ citation, onClose }: PdfViewerProps) {
             type="button"
             variant="outline"
             size="sm"
-            disabled={page <= 1}
+            disabled={page <= 1 || loading}
             onClick={() => setPage((p) => Math.max(1, p - 1))}
           >
             Prev
@@ -210,7 +251,7 @@ export function PdfViewer({ citation, onClose }: PdfViewerProps) {
             type="button"
             variant="outline"
             size="sm"
-            disabled={pageCount != null && page >= pageCount}
+            disabled={loading || (pageCount != null && page >= pageCount)}
             onClick={() =>
               setPage((p) => (pageCount != null ? Math.min(pageCount, p + 1) : p + 1))
             }
@@ -267,36 +308,39 @@ export function PdfViewer({ citation, onClose }: PdfViewerProps) {
           </div>
         ) : null}
         {error ? <p className="p-4 text-sm text-[var(--danger)]">{error}</p> : null}
-        <div className="flex justify-center p-4">
-          <Document
-            key={citation.documentId}
-            file={fileUrl}
-            loading=""
-            onLoadSuccess={(pdf) => {
-              setPageCount(pdf.numPages);
-              setLoading(false);
-              setError(null);
-              setPage((current) => Math.min(Math.max(1, current), pdf.numPages));
-            }}
-            onLoadError={(err) => {
-              setLoading(false);
-              setError(err.message || "Failed to load PDF");
-            }}
-            className="shadow-[0_18px_40px_-28px_rgba(11,19,32,0.55)]"
-          >
-            <Page
-              pageNumber={page}
-              width={renderedWidth}
-              renderAnnotationLayer={false}
-              renderTextLayer={false}
-              loading=""
-              className="overflow-hidden rounded-sm bg-white"
-              onRenderError={(err) => {
-                setError(err.message || "Failed to render page");
+        {fileSource ? (
+          <div className="flex justify-center p-4">
+            <Document
+              key={citation.documentId}
+              file={fileSource}
+              loading={null}
+              onLoadSuccess={(pdf) => {
+                setPageCount(pdf.numPages);
+                setError(null);
+                setPage((current) => Math.min(Math.max(1, current), pdf.numPages));
               }}
-            />
-          </Document>
-        </div>
+              onLoadError={(err) => {
+                setLoading(false);
+                setError(err.message || "Failed to open PDF");
+              }}
+              className="shadow-[0_18px_40px_-28px_rgba(11,19,32,0.55)]"
+            >
+              <Page
+                pageNumber={page}
+                width={renderedWidth}
+                renderAnnotationLayer={false}
+                renderTextLayer={false}
+                loading={null}
+                className="overflow-hidden rounded-sm bg-white"
+                onRenderSuccess={() => setLoading(false)}
+                onRenderError={(err) => {
+                  setLoading(false);
+                  setError(err.message || "Failed to render page");
+                }}
+              />
+            </Document>
+          </div>
+        ) : null}
       </div>
     </aside>
   );
