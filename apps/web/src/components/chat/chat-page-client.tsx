@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { MessageBubble } from "@/components/chat/message-bubble";
 import { PdfViewer } from "@/components/chat/pdf-viewer";
+import { useAlerts } from "@/components/ui/alerts";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import type { Citation } from "@/lib/chat/citations";
@@ -25,6 +26,7 @@ type ChatMessage = {
 type DocOption = { id: string; filename: string };
 
 export function ChatPageClient({ documents }: { documents: DocOption[] }) {
+  const { confirm } = useAlerts();
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [conversationId, setConversationId] = useState<string | null>(null);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -109,9 +111,14 @@ export function ChatPageClient({ documents }: { documents: DocOption[] }) {
 
   async function deleteConversation(id: string, title: string | null) {
     const label = title?.trim() || "Untitled";
-    if (!window.confirm(`Delete “${label}”? This removes the conversation and its messages.`)) {
-      return;
-    }
+    const confirmed = await confirm({
+      title: `Delete “${label}”?`,
+      description: "This removes the conversation and its messages.",
+      confirmLabel: "Delete",
+      cancelLabel: "Cancel",
+      tone: "danger",
+    });
+    if (!confirmed) return;
 
     setDeletingId(id);
     setError(null);

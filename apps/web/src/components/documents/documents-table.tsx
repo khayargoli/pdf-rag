@@ -5,6 +5,7 @@ import { useState } from "react";
 import { Eye, Trash2 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { useAlerts } from "@/components/ui/alerts";
 import { Spinner } from "@/components/ui/spinner";
 import { StatusBadge } from "@/components/documents/status-badge";
 import type { DocumentRow } from "@/lib/documents/types";
@@ -15,13 +16,19 @@ type DocumentsTableProps = {
 };
 
 export function DocumentsTable({ documents, onDeleted }: DocumentsTableProps) {
+  const { confirm } = useAlerts();
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   async function handleDelete(id: string, filename: string) {
-    if (!window.confirm(`Delete “${filename}”? This removes the file and all chunks.`)) {
-      return;
-    }
+    const confirmed = await confirm({
+      title: `Delete “${filename}”?`,
+      description: "This removes the file and all chunks.",
+      confirmLabel: "Delete",
+      cancelLabel: "Cancel",
+      tone: "danger",
+    });
+    if (!confirmed) return;
 
     setDeletingId(id);
     setError(null);
