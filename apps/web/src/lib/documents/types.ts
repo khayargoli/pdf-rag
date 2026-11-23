@@ -18,4 +18,17 @@ export type DocumentRow = {
   error_message: string | null;
   created_at: string;
   updated_at: string;
+  chunk_count: number;
+};
+
+export type ChunkRow = {
+  id: string;
+  document_id: string;
+  page_start: number;
+  page_end: number;
+  section_title: string | null;
+  content: string;
+  token_count: number;
+  metadata: Record<string, unknown>;
+  created_at: string;
 };
