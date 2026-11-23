@@ -24,6 +24,10 @@ export const metadata: Metadata = {
     template: "%s · AskMyPDFs",
   },
   description: "Ask questions over your PDFs with page-level citations.",
+  icons: {
+    icon: "/logo.png",
+    apple: "/logo.png",
+  },
 };
 
 export default function RootLayout({
