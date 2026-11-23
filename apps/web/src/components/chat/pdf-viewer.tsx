@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
@@ -11,11 +11,36 @@ type PdfViewerProps = {
   onClose: () => void;
 };
 
+const WIDTH_STORAGE_KEY = "amp-citation-panel-width";
+const DEFAULT_WIDTH = 576; // max-w-xl
+const MIN_WIDTH = 320;
+const MAX_WIDTH_RATIO = 0.75;
+
+function clampWidth(width: number) {
+  const max = Math.floor(window.innerWidth * MAX_WIDTH_RATIO);
+  return Math.min(Math.max(width, MIN_WIDTH), Math.max(MIN_WIDTH, max));
+}
+
+function readStoredWidth() {
+  if (typeof window === "undefined") return DEFAULT_WIDTH;
+  const raw = window.localStorage.getItem(WIDTH_STORAGE_KEY);
+  const parsed = raw ? Number(raw) : NaN;
+  if (!Number.isFinite(parsed)) return DEFAULT_WIDTH;
+  return clampWidth(parsed);
+}
+
 export function PdfViewer({ citation, onClose }: PdfViewerProps) {
   const [url, setUrl] = useState<string | null>(null);
   const [page, setPage] = useState(1);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [width, setWidth] = useState(DEFAULT_WIDTH);
+  const [resizing, setResizing] = useState(false);
+  const dragRef = useRef<{ startX: number; startWidth: number } | null>(null);
+
+  useEffect(() => {
+    setWidth(readStoredWidth());
+  }, []);
 
   useEffect(() => {
     if (!citation) {
@@ -48,12 +73,100 @@ export function PdfViewer({ citation, onClose }: PdfViewerProps) {
     };
   }, [citation]);
 
+  useEffect(() => {
+    function onWindowResize() {
+      setWidth((current) => clampWidth(current));
+    }
+    window.addEventListener("resize", onWindowResize);
+    return () => window.removeEventListener("resize", onWindowResize);
+  }, []);
+
+  const onPointerMove = useCallback((event: PointerEvent) => {
+    const drag = dragRef.current;
+    if (!drag) return;
+    // Left-edge drag: moving left grows the panel
+    setWidth(clampWidth(drag.startWidth + (drag.startX - event.clientX)));
+  }, []);
+
+  const stopResize = useCallback(() => {
+    if (!dragRef.current) return;
+    dragRef.current = null;
+    setResizing(false);
+    setWidth((current) => {
+      const next = clampWidth(current);
+      window.localStorage.setItem(WIDTH_STORAGE_KEY, String(next));
+      return next;
+    });
+    document.body.style.cursor = "";
+    document.body.style.userSelect = "";
+    window.removeEventListener("pointermove", onPointerMove);
+    window.removeEventListener("pointerup", stopResize);
+    window.removeEventListener("pointercancel", stopResize);
+  }, [onPointerMove]);
+
+  const startResize = useCallback(
+    (event: React.PointerEvent<HTMLDivElement>) => {
+      event.preventDefault();
+      dragRef.current = { startX: event.clientX, startWidth: width };
+      setResizing(true);
+      document.body.style.cursor = "col-resize";
+      document.body.style.userSelect = "none";
+      window.addEventListener("pointermove", onPointerMove);
+      window.addEventListener("pointerup", stopResize);
+      window.addEventListener("pointercancel", stopResize);
+    },
+    [onPointerMove, stopResize, width],
+  );
+
+  useEffect(() => {
+    return () => {
+      window.removeEventListener("pointermove", onPointerMove);
+      window.removeEventListener("pointerup", stopResize);
+      window.removeEventListener("pointercancel", stopResize);
+      document.body.style.cursor = "";
+      document.body.style.userSelect = "";
+    };
+  }, [onPointerMove, stopResize]);
+
   if (!citation) return null;
 
   const viewerSrc = url ? `${url}#page=${page}` : null;
 
   return (
-    <aside className="fixed inset-0 z-40 flex flex-col bg-white md:static md:max-w-xl md:border-l md:border-[var(--line)]">
+    <aside
+      className="fixed inset-0 z-40 flex flex-col bg-white md:relative md:w-[var(--panel-width)] md:shrink-0 md:border-l md:border-[var(--line)]"
+      style={{ ["--panel-width" as string]: `${width}px` }}
+    >
+      <div
+        role="separator"
+        aria-orientation="vertical"
+        aria-label="Resize citation panel"
+        aria-valuenow={Math.round(width)}
+        aria-valuemin={MIN_WIDTH}
+        tabIndex={0}
+        onPointerDown={startResize}
+        onKeyDown={(event) => {
+          if (event.key === "ArrowLeft") {
+            event.preventDefault();
+            setWidth((current) => {
+              const next = clampWidth(current + 24);
+              window.localStorage.setItem(WIDTH_STORAGE_KEY, String(next));
+              return next;
+            });
+          } else if (event.key === "ArrowRight") {
+            event.preventDefault();
+            setWidth((current) => {
+              const next = clampWidth(current - 24);
+              window.localStorage.setItem(WIDTH_STORAGE_KEY, String(next));
+              return next;
+            });
+          }
+        }}
+        className={`absolute inset-y-0 left-0 z-20 hidden w-1.5 -translate-x-1/2 cursor-col-resize touch-none md:block ${
+          resizing ? "bg-[var(--blueprint)]" : "bg-transparent hover:bg-[var(--blueprint)]/50"
+        }`}
+      />
+
       <div className="flex items-start justify-between gap-2 border-b border-[var(--line)] px-4 py-3">
         <div className="min-w-0">
           <p className="truncate text-sm font-semibold">{citation.filename}</p>
@@ -104,7 +217,9 @@ export function PdfViewer({ citation, onClose }: PdfViewerProps) {
             key={viewerSrc}
             src={viewerSrc}
             title={citation.filename}
-            className="h-full min-h-[50dvh] w-full border-0 md:min-h-0"
+            className={`h-full min-h-[50dvh] w-full border-0 md:min-h-0 ${
+              resizing ? "pointer-events-none" : ""
+            }`}
           />
         ) : null}
       </div>
