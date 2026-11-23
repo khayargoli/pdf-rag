@@ -74,7 +74,7 @@ export function DocumentsPageClient({
   }, [userId, refresh]);
 
   return (
-    <main className="flex flex-1 flex-col gap-5 p-4 sm:gap-6 sm:p-6 lg:p-8">
+    <main className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto p-4 sm:gap-6 sm:p-6 lg:p-8">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="space-y-2">
           <p className="text-xs font-semibold tracking-[0.16em] text-[var(--blueprint)] uppercase">

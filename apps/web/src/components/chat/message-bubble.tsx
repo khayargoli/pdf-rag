@@ -33,20 +33,6 @@ export function MessageBubble({
             ? renderWithCitations(content, citationMap, onCitationClick)
             : content}
         </div>
-        {role === "assistant" && citations.length > 0 ? (
-          <div className="flex flex-wrap gap-1.5 pt-1">
-            {citations.map((citation) => (
-              <button
-                key={`${citation.chunkId}-${citation.sourceId}`}
-                type="button"
-                className="rounded-full border border-[var(--line)] bg-[var(--blueprint-soft)] px-2.5 py-0.5 text-xs font-medium text-[var(--blueprint)] hover:border-[var(--blueprint)]"
-                onClick={() => onCitationClick?.(citation)}
-              >
-                [{citation.sourceId}] {citation.filename} p.{citation.pageStart}
-              </button>
-            ))}
-          </div>
-        ) : null}
       </div>
     </div>
   );

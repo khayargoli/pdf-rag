@@ -38,7 +38,7 @@ export function ChatPageClient({ documents }: { documents: DocOption[] }) {
   const [error, setError] = useState<string | null>(null);
   const [activeCitation, setActiveCitation] = useState<Citation | null>(null);
   const abortRef = useRef<AbortController | null>(null);
-  const bottomRef = useRef<HTMLDivElement | null>(null);
+  const messagesRef = useRef<HTMLDivElement | null>(null);
 
   const loadConversations = useCallback(async (opts?: { silent?: boolean }) => {
     if (!opts?.silent) setLoadingConversations(true);
@@ -82,7 +82,9 @@ export function ChatPageClient({ documents }: { documents: DocOption[] }) {
   }, [loadConversations]);
 
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: "smooth" });
+    const el = messagesRef.current;
+    if (!el) return;
+    el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
   }, [messages, streaming]);
 
   async function selectConversation(id: string) {
@@ -265,8 +267,8 @@ export function ChatPageClient({ documents }: { documents: DocOption[] }) {
   }, [documents, selectedDocIds]);
 
   return (
-    <div className="relative flex min-h-0 flex-1 flex-col md:flex-row">
-      <div className="flex items-center gap-2 border-b border-[var(--line)] bg-white/80 px-3 py-2 md:hidden">
+    <div className="relative flex h-full min-h-0 flex-1 flex-col overflow-hidden md:flex-row">
+      <div className="flex shrink-0 items-center gap-2 border-b border-[var(--line)] bg-white/80 px-3 py-2 md:hidden">
         <Button
           type="button"
           variant="outline"
@@ -282,7 +284,7 @@ export function ChatPageClient({ documents }: { documents: DocOption[] }) {
       </div>
 
       <aside
-        className={`z-20 flex w-full shrink-0 flex-col border-[var(--line)] bg-white/95 md:static md:flex md:w-56 md:border-r ${showConversations
+        className={`z-20 flex w-full shrink-0 flex-col overflow-hidden border-[var(--line)] bg-white/95 md:static md:flex md:h-full md:w-56 md:border-r ${showConversations
           ? "absolute inset-x-0 top-[3.25rem] bottom-0 border-b shadow-lg md:top-auto"
           : "hidden"
           }`}
@@ -348,8 +350,8 @@ export function ChatPageClient({ documents }: { documents: DocOption[] }) {
         </div>
       </aside>
 
-      <section className="flex min-h-0 min-w-0 flex-1 flex-col">
-        <div className="border-b border-[var(--line)] bg-white/50 px-3 py-3 sm:px-4">
+      <section className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+        <div className="shrink-0 border-b border-[var(--line)] bg-white/50 px-3 py-3 sm:px-4">
           <div className="hidden items-center justify-between gap-3 md:flex">
             <h1 className="amp-brand text-2xl text-[var(--ink)]">Chat</h1>
             {streaming ? <Spinner label="Generating…" /> : null}
@@ -393,7 +395,10 @@ export function ChatPageClient({ documents }: { documents: DocOption[] }) {
           )}
         </div>
 
-        <div className="flex-1 space-y-3 overflow-y-auto px-4 py-4">
+        <div
+          ref={messagesRef}
+          className="min-h-0 flex-1 space-y-3 overflow-y-auto px-4 py-4"
+        >
           {loadingMessages ? (
             <div className="flex min-h-[12rem] items-center justify-center">
               <Spinner label="Loading messages…" />
@@ -413,13 +418,14 @@ export function ChatPageClient({ documents }: { documents: DocOption[] }) {
               />
             ))
           )}
-          <div ref={bottomRef} />
         </div>
 
-        {error ? <p className="px-4 text-sm text-[var(--danger)]">{error}</p> : null}
+        {error ? (
+          <p className="shrink-0 px-4 text-sm text-[var(--danger)]">{error}</p>
+        ) : null}
 
         <form
-          className="border-t border-[var(--line)] bg-white/70 p-4"
+          className="shrink-0 border-t border-[var(--line)] bg-white/70 p-4"
           onSubmit={(event) => {
             event.preventDefault();
             void sendMessage();
