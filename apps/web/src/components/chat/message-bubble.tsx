@@ -11,6 +11,7 @@ type MessageBubbleProps = {
   role: "user" | "assistant";
   content: string;
   citations?: Citation[];
+  pending?: boolean;
   onCitationClick?: (citation: Citation) => void;
 };
 
@@ -18,6 +19,7 @@ export function MessageBubble({
   role,
   content,
   citations = [],
+  pending = false,
   onCitationClick,
 }: MessageBubbleProps) {
   const citationMap = new Map(citations.map((c) => [c.sourceId, c]));
@@ -32,7 +34,25 @@ export function MessageBubble({
             : "border border-[var(--line)] bg-white text-[var(--ink)] shadow-sm",
         )}
       >
-        {role === "assistant" ? (
+        {role === "assistant" && pending && !content ? (
+          <div
+            role="status"
+            aria-live="polite"
+            aria-label="Generating reply"
+            className="flex min-w-[7.5rem] items-center gap-2.5 text-[var(--ink-soft)]"
+          >
+            <span
+              className="h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-[var(--mist)] border-t-[var(--blueprint)]"
+              aria-hidden
+            />
+            <span className="text-sm">Thinking</span>
+            <span className="inline-flex items-end gap-1 pb-0.5" aria-hidden>
+              <TypingDot delay="0ms" />
+              <TypingDot delay="160ms" />
+              <TypingDot delay="320ms" />
+            </span>
+          </div>
+        ) : role === "assistant" ? (
           <div className="chat-md break-words">
             <ReactMarkdown
               remarkPlugins={[remarkGfm]}
@@ -95,6 +115,15 @@ export function MessageBubble({
         )}
       </div>
     </div>
+  );
+}
+
+function TypingDot({ delay }: { delay: string }) {
+  return (
+    <span
+      className="chat-typing-dot h-1.5 w-1.5 rounded-full bg-[var(--blueprint)]"
+      style={{ animationDelay: delay }}
+    />
   );
 }
 

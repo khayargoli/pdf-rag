@@ -414,6 +414,11 @@ export function ChatPageClient({ documents }: { documents: DocOption[] }) {
                 role={message.role}
                 content={message.content}
                 citations={message.citations}
+                pending={
+                  streaming &&
+                  message.role === "assistant" &&
+                  message.content.length === 0
+                }
                 onCitationClick={setActiveCitation}
               />
             ))
