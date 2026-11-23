@@ -2,7 +2,11 @@ import type { NextConfig } from "next";
 import { withSentryConfig } from "@sentry/nextjs/config";
 
 const nextConfig: NextConfig = {
-  // react-pdf removed from viewers; native iframe is used for production stability.
+  // Citation side panel uses react-pdf; canvas is unused in the browser build.
+  webpack: (config) => {
+    config.resolve.alias.canvas = false;
+    return config;
+  },
 };
 
 export default withSentryConfig(nextConfig, {

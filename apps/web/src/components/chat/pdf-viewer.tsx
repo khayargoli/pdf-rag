@@ -1,10 +1,17 @@
 "use client";
 
+import { Minus, Plus, RotateCcw } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { Document, Page, pdfjs } from "react-pdf";
 
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import type { Citation } from "@/lib/chat/citations";
+
+import "react-pdf/dist/Page/AnnotationLayer.css";
+import "react-pdf/dist/Page/TextLayer.css";
+
+pdfjs.GlobalWorkerOptions.workerSrc = "/pdf.worker.min.mjs";
 
 type PdfViewerProps = {
   citation: Citation | null;
@@ -12,13 +19,21 @@ type PdfViewerProps = {
 };
 
 const WIDTH_STORAGE_KEY = "amp-citation-panel-width";
-const DEFAULT_WIDTH = 576; // max-w-xl
+const DEFAULT_WIDTH = 576;
 const MIN_WIDTH = 320;
 const MAX_WIDTH_RATIO = 0.75;
+const MIN_ZOOM = 0.6;
+const MAX_ZOOM = 2.5;
+const ZOOM_STEP = 0.15;
+const DEFAULT_ZOOM = 1;
 
 function clampWidth(width: number) {
   const max = Math.floor(window.innerWidth * MAX_WIDTH_RATIO);
   return Math.min(Math.max(width, MIN_WIDTH), Math.max(MIN_WIDTH, max));
+}
+
+function clampZoom(zoom: number) {
+  return Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, Math.round(zoom * 100) / 100));
 }
 
 function readStoredWidth() {
@@ -30,48 +45,40 @@ function readStoredWidth() {
 }
 
 export function PdfViewer({ citation, onClose }: PdfViewerProps) {
-  const [url, setUrl] = useState<string | null>(null);
   const [page, setPage] = useState(1);
+  const [pageCount, setPageCount] = useState<number | null>(null);
+  const [zoom, setZoom] = useState(DEFAULT_ZOOM);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [width, setWidth] = useState(DEFAULT_WIDTH);
   const [resizing, setResizing] = useState(false);
+  const [pageWidth, setPageWidth] = useState(480);
   const dragRef = useRef<{ startX: number; startWidth: number } | null>(null);
+  const stageRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     setWidth(readStoredWidth());
   }, []);
 
   useEffect(() => {
-    if (!citation) {
-      setUrl(null);
-      return;
-    }
-
-    let cancelled = false;
-    setLoading(true);
+    if (!citation) return;
     setError(null);
+    setLoading(true);
     setPage(citation.pageStart);
-
-    void (async () => {
-      try {
-        const res = await fetch(`/api/documents/${citation.documentId}/file`);
-        const body = await res.json().catch(() => ({}));
-        if (!res.ok) throw new Error(body.error ?? "Failed to load PDF");
-        if (!cancelled) setUrl(body.url as string);
-      } catch (err) {
-        if (!cancelled) {
-          setError(err instanceof Error ? err.message : "Failed to load PDF");
-        }
-      } finally {
-        if (!cancelled) setLoading(false);
-      }
-    })();
-
-    return () => {
-      cancelled = true;
-    };
+    setPageCount(null);
+    setZoom(DEFAULT_ZOOM);
   }, [citation]);
+
+  useEffect(() => {
+    function measure() {
+      const el = stageRef.current;
+      if (!el) return;
+      setPageWidth(Math.max(240, el.clientWidth - 32));
+    }
+    measure();
+    window.addEventListener("resize", measure);
+    return () => window.removeEventListener("resize", measure);
+  }, [width, citation]);
 
   useEffect(() => {
     function onWindowResize() {
@@ -84,7 +91,6 @@ export function PdfViewer({ citation, onClose }: PdfViewerProps) {
   const onPointerMove = useCallback((event: PointerEvent) => {
     const drag = dragRef.current;
     if (!drag) return;
-    // Left-edge drag: moving left grows the panel
     setWidth(clampWidth(drag.startWidth + (drag.startX - event.clientX)));
   }, []);
 
@@ -130,7 +136,8 @@ export function PdfViewer({ citation, onClose }: PdfViewerProps) {
 
   if (!citation) return null;
 
-  const viewerSrc = url ? `${url}#page=${page}` : null;
+  const fileUrl = `/api/documents/${citation.documentId}/file?raw=1`;
+  const renderedWidth = Math.floor(pageWidth * zoom);
 
   return (
     <aside
@@ -167,7 +174,7 @@ export function PdfViewer({ citation, onClose }: PdfViewerProps) {
         }`}
       />
 
-      <div className="flex items-start justify-between gap-2 border-b border-[var(--line)] px-4 py-3">
+      <div className="flex shrink-0 items-start justify-between gap-2 border-b border-[var(--line)] px-4 py-3">
         <div className="min-w-0">
           <p className="truncate text-sm font-semibold">{citation.filename}</p>
           <p className="text-xs text-muted-foreground">
@@ -180,48 +187,116 @@ export function PdfViewer({ citation, onClose }: PdfViewerProps) {
         </Button>
       </div>
 
-      <div className="border-b border-amber-100 bg-amber-50 px-4 py-3 text-sm text-amber-950">
+      <div className="shrink-0 border-b border-amber-100 bg-amber-50 px-4 py-3 text-sm text-amber-950">
         {citation.snippet}
       </div>
 
-      <div className="flex items-center justify-between gap-2 border-b border-[var(--line)] px-4 py-2 text-sm">
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          disabled={page <= 1}
-          onClick={() => setPage((p) => Math.max(1, p - 1))}
-        >
-          Prev
-        </Button>
-        <span className="text-muted-foreground">Page {page}</span>
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          onClick={() => setPage((p) => p + 1)}
-        >
-          Next
-        </Button>
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-[var(--line)] px-3 py-2">
+        <div className="flex items-center gap-1.5">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={page <= 1}
+            onClick={() => setPage((p) => Math.max(1, p - 1))}
+          >
+            Prev
+          </Button>
+          <span className="min-w-[5.5rem] text-center text-xs text-muted-foreground">
+            Page {page}
+            {pageCount ? ` / ${pageCount}` : ""}
+          </span>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={pageCount != null && page >= pageCount}
+            onClick={() =>
+              setPage((p) => (pageCount != null ? Math.min(pageCount, p + 1) : p + 1))
+            }
+          >
+            Next
+          </Button>
+        </div>
+
+        <div className="flex items-center gap-1.5">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            aria-label="Zoom out"
+            disabled={zoom <= MIN_ZOOM}
+            onClick={() => setZoom((z) => clampZoom(z - ZOOM_STEP))}
+          >
+            <Minus className="h-3.5 w-3.5" />
+          </Button>
+          <span className="min-w-[3.25rem] text-center text-xs tabular-nums text-muted-foreground">
+            {Math.round(zoom * 100)}%
+          </span>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            aria-label="Zoom in"
+            disabled={zoom >= MAX_ZOOM}
+            onClick={() => setZoom((z) => clampZoom(z + ZOOM_STEP))}
+          >
+            <Plus className="h-3.5 w-3.5" />
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            aria-label="Reset zoom"
+            onClick={() => setZoom(DEFAULT_ZOOM)}
+          >
+            <RotateCcw className="h-3.5 w-3.5" />
+          </Button>
+        </div>
       </div>
 
-      <div className="relative min-h-0 flex-1 bg-neutral-100">
+      <div
+        ref={stageRef}
+        className={`relative min-h-0 flex-1 overflow-auto bg-[var(--paper)] ${
+          resizing ? "pointer-events-none" : ""
+        }`}
+      >
         {loading ? (
-          <div className="absolute inset-0 z-10 flex items-center justify-center bg-white/80">
-            <Spinner label="Loading PDF…" />
+          <div className="absolute inset-0 z-10 flex items-center justify-center bg-white/70">
+            <Spinner label="Loading page…" />
           </div>
         ) : null}
-        {error ? <p className="p-4 text-sm text-red-700">{error}</p> : null}
-        {viewerSrc ? (
-          <iframe
-            key={viewerSrc}
-            src={viewerSrc}
-            title={citation.filename}
-            className={`h-full min-h-[50dvh] w-full border-0 md:min-h-0 ${
-              resizing ? "pointer-events-none" : ""
-            }`}
-          />
-        ) : null}
+        {error ? <p className="p-4 text-sm text-[var(--danger)]">{error}</p> : null}
+        <div className="flex justify-center p-4">
+          <Document
+            key={citation.documentId}
+            file={fileUrl}
+            loading=""
+            onLoadSuccess={(pdf) => {
+              setPageCount(pdf.numPages);
+              setLoading(false);
+              setError(null);
+              setPage((current) => Math.min(Math.max(1, current), pdf.numPages));
+            }}
+            onLoadError={(err) => {
+              setLoading(false);
+              setError(err.message || "Failed to load PDF");
+            }}
+            className="shadow-[0_18px_40px_-28px_rgba(11,19,32,0.55)]"
+          >
+            <Page
+              pageNumber={page}
+              width={renderedWidth}
+              renderAnnotationLayer={false}
+              renderTextLayer={false}
+              loading=""
+              className="overflow-hidden rounded-sm bg-white"
+              onRenderError={(err) => {
+                setError(err.message || "Failed to render page");
+              }}
+            />
+          </Document>
+        </div>
       </div>
     </aside>
   );
