@@ -22,12 +22,6 @@ export default async function HomePage() {
       <div className="relative mx-auto flex min-h-[100dvh] w-full max-w-6xl flex-col px-4 pb-12 pt-6 sm:px-8 sm:pb-16 sm:pt-8 lg:px-10">
         <header className="amp-reveal flex items-center justify-between gap-3">
           <BrandMark markClassName="h-8 w-8" />
-          <Link
-            href="/login"
-            className={cn(buttonVariants({ variant: "ghost", size: "sm" }))}
-          >
-            Sign in
-          </Link>
         </header>
 
         <section className="relative mt-10 flex flex-1 flex-col justify-center gap-6 pb-8 sm:mt-16 sm:gap-8 sm:pb-10 lg:mt-8 lg:max-w-[58%]">

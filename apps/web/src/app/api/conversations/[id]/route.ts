@@ -11,9 +11,18 @@ export async function DELETE(_request: Request, context: RouteContext) {
   if (errorResponse) return errorResponse;
 
   const { id } = await context.params;
-  const { error } = await supabase.from("conversations").delete().eq("id", id);
+  const { data, error } = await supabase
+    .from("conversations")
+    .delete()
+    .eq("id", id)
+    .select("id")
+    .maybeSingle();
+
   if (error) {
     return NextResponse.json({ error: error.message }, { status: 500 });
+  }
+  if (!data) {
+    return NextResponse.json({ error: "Conversation not found" }, { status: 404 });
   }
   return NextResponse.json({ ok: true });
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { Trash2 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { MessageBubble } from "@/components/chat/message-bubble";
@@ -32,6 +33,7 @@ export function ChatPageClient({ documents }: { documents: DocOption[] }) {
   const [streaming, setStreaming] = useState(false);
   const [loadingConversations, setLoadingConversations] = useState(true);
   const [loadingMessages, setLoadingMessages] = useState(false);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
   const [showConversations, setShowConversations] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [activeCitation, setActiveCitation] = useState<Citation | null>(null);
@@ -101,6 +103,35 @@ export function ChatPageClient({ documents }: { documents: DocOption[] }) {
     setMessages([]);
     setError(null);
     setActiveCitation(null);
+  }
+
+  async function deleteConversation(id: string, title: string | null) {
+    const label = title?.trim() || "Untitled";
+    if (!window.confirm(`Delete “${label}”? This removes the conversation and its messages.`)) {
+      return;
+    }
+
+    setDeletingId(id);
+    setError(null);
+    try {
+      const res = await fetch(`/api/conversations/${id}`, { method: "DELETE" });
+      const body = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(body.error ?? "Failed to delete conversation");
+      }
+
+      setConversations((prev) => prev.filter((c) => c.id !== id));
+      if (conversationId === id) {
+        abortRef.current?.abort();
+        setConversationId(null);
+        setMessages([]);
+        setActiveCitation(null);
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to delete conversation");
+    } finally {
+      setDeletingId(null);
+    }
   }
 
   function toggleDoc(id: string) {
@@ -252,8 +283,8 @@ export function ChatPageClient({ documents }: { documents: DocOption[] }) {
 
       <aside
         className={`z-20 flex w-full shrink-0 flex-col border-[var(--line)] bg-white/95 md:static md:flex md:w-56 md:border-r ${showConversations
-            ? "absolute inset-x-0 top-[3.25rem] bottom-0 border-b shadow-lg md:top-auto"
-            : "hidden"
+          ? "absolute inset-x-0 top-[3.25rem] bottom-0 border-b shadow-lg md:top-auto"
+          : "hidden"
           }`}
       >
         <div className="hidden border-b border-[var(--line)] p-3 md:block">
@@ -269,19 +300,50 @@ export function ChatPageClient({ documents }: { documents: DocOption[] }) {
           ) : conversations.length === 0 ? (
             <p className="px-2 py-3 text-xs text-muted-foreground">No conversations yet.</p>
           ) : (
-            conversations.map((c) => (
-              <button
-                key={c.id}
-                type="button"
-                className={`mb-1 w-full rounded-xl px-2.5 py-2 text-left text-xs transition-colors ${conversationId === c.id
-                  ? "bg-[var(--ink)] font-medium text-white"
-                  : "hover:bg-[var(--blueprint-soft)]"
-                  }`}
-                onClick={() => void selectConversation(c.id)}
-              >
-                <span className="line-clamp-2">{c.title || "Untitled"}</span>
-              </button>
-            ))
+            conversations.map((c) => {
+              const active = conversationId === c.id;
+              return (
+                <div
+                  key={c.id}
+                  className={`mb-1 flex items-stretch gap-0.5 rounded-xl ${active
+                    ? "bg-[var(--ink)] text-white"
+                    : "hover:bg-[var(--blueprint-soft)]"
+                    }`}
+                >
+                  <button
+                    type="button"
+                    className={`min-w-0 flex-1 rounded-xl px-2.5 py-2 text-left text-xs transition-colors ${active ? "font-medium" : ""
+                      }`}
+                    onClick={() => void selectConversation(c.id)}
+                  >
+                    <span className="line-clamp-2">{c.title || "Untitled"}</span>
+                  </button>
+                  <button
+                    type="button"
+                    className={`shrink-0 rounded-xl px-2 transition-colors ${active
+                      ? "text-white/70 hover:bg-white/10 hover:text-white"
+                      : "text-[var(--ink-soft)] hover:bg-white/70 hover:text-[var(--danger)]"
+                      }`}
+                    disabled={deletingId === c.id || streaming}
+                    aria-label={`Delete ${c.title || "Untitled"}`}
+                    title="Delete conversation"
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      void deleteConversation(c.id, c.title);
+                    }}
+                  >
+                    {deletingId === c.id ? (
+                      <span
+                        className="block h-3.5 w-3.5 animate-spin rounded-full border-2 border-current border-t-transparent"
+                        aria-hidden
+                      />
+                    ) : (
+                      <Trash2 className="h-3.5 w-3.5" />
+                    )}
+                  </button>
+                </div>
+              );
+            })
           )}
         </div>
       </aside>
