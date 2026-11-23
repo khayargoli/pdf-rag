@@ -3,28 +3,26 @@ import { Bricolage_Grotesque, IBM_Plex_Mono, Source_Serif_4 } from "next/font/go
 
 import "./globals.css";
 
-const display = Bricolage_Grotesque({
-  variable: "--font-display",
+const bricolage = Bricolage_Grotesque({
   subsets: ["latin"],
-  weight: ["500", "600", "700", "800"],
-});
-
-const ui = Bricolage_Grotesque({
-  variable: "--font-ui",
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
+  display: "swap",
+  adjustFontFallback: false,
+  variable: "--font-bricolage",
 });
 
 const serif = Source_Serif_4({
-  variable: "--font-serif",
   subsets: ["latin"],
-  weight: ["400", "600", "700"],
+  display: "swap",
+  adjustFontFallback: false,
+  variable: "--font-serif",
 });
 
 const mono = IBM_Plex_Mono({
-  variable: "--font-mono",
   subsets: ["latin"],
+  display: "swap",
+  adjustFontFallback: false,
   weight: ["400", "500"],
+  variable: "--font-mono",
 });
 
 export const metadata: Metadata = {
@@ -43,7 +41,7 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body
-        className={`${display.variable} ${ui.variable} ${serif.variable} ${mono.variable} antialiased`}
+        className={`${bricolage.variable} ${serif.variable} ${mono.variable} antialiased`}
       >
         {children}
       </body>
