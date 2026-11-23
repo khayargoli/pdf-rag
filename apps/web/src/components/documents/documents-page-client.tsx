@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import { DocumentUpload } from "@/components/documents/document-upload";
 import { DocumentsTable } from "@/components/documents/documents-table";
 import { Spinner } from "@/components/ui/spinner";
+import { mapDocumentRow } from "@/lib/documents/map-document-row";
 import { createClient } from "@/lib/supabase/client";
 import type { DocumentRow } from "@/lib/documents/types";
 
@@ -29,12 +30,12 @@ export function DocumentsPageClient({
       const { data, error } = await supabase
         .from("documents")
         .select(
-          "id, filename, storage_path, file_hash, page_count, status, error_message, created_at, updated_at",
+          "id, filename, storage_path, file_hash, page_count, status, error_message, created_at, updated_at, chunks(count)",
         )
         .order("created_at", { ascending: false });
 
       if (!error && data) {
-        setDocuments(data as DocumentRow[]);
+        setDocuments(data.map(mapDocumentRow));
       }
     } finally {
       setRefreshing(false);

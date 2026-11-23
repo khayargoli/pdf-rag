@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { Eye, Trash2 } from "lucide-react";
+import { Eye, Layers, Trash2 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { useAlerts } from "@/components/ui/alerts";
@@ -77,6 +77,8 @@ export function DocumentsTable({ documents, onDeleted }: DocumentsTableProps) {
             <div className="mt-3 flex items-center justify-between gap-2">
               <p className="text-xs text-muted-foreground">
                 {doc.page_count ? `${doc.page_count} pages` : "Pages —"}
+                {" · "}
+                {formatChunkCount(doc.chunk_count)}
               </p>
               <div className="flex items-center gap-1">
                 <Link
@@ -85,6 +87,13 @@ export function DocumentsTable({ documents, onDeleted }: DocumentsTableProps) {
                 >
                   <Eye className="h-3.5 w-3.5" />
                   View
+                </Link>
+                <Link
+                  href={`/documents/${doc.id}/chunks`}
+                  className="inline-flex h-9 items-center gap-1.5 rounded-full border border-[var(--line)] px-3 text-xs font-semibold text-[var(--ink)]"
+                >
+                  <Layers className="h-3.5 w-3.5" />
+                  Chunks
                 </Link>
                 <Button
                   type="button"
@@ -116,6 +125,7 @@ export function DocumentsTable({ documents, onDeleted }: DocumentsTableProps) {
               <th className="px-4 py-3 font-semibold">Filename</th>
               <th className="px-4 py-3 font-semibold">Status</th>
               <th className="px-4 py-3 font-semibold">Pages</th>
+              <th className="px-4 py-3 font-semibold">Chunks</th>
               <th className="px-4 py-3 font-semibold">Uploaded</th>
               <th className="px-4 py-3 font-semibold">
                 <span className="sr-only">Actions</span>
@@ -138,6 +148,18 @@ export function DocumentsTable({ documents, onDeleted }: DocumentsTableProps) {
                   {doc.page_count ?? "—"}
                 </td>
                 <td className="px-4 py-3 text-muted-foreground">
+                  {doc.chunk_count > 0 ? (
+                    <Link
+                      href={`/documents/${doc.id}/chunks`}
+                      className="font-medium text-[var(--blueprint)] hover:underline"
+                    >
+                      {doc.chunk_count}
+                    </Link>
+                  ) : (
+                    "—"
+                  )}
+                </td>
+                <td className="px-4 py-3 text-muted-foreground">
                   {formatDate(doc.created_at)}
                 </td>
                 <td className="px-4 py-3">
@@ -149,6 +171,14 @@ export function DocumentsTable({ documents, onDeleted }: DocumentsTableProps) {
                       title="View PDF"
                     >
                       <Eye className="h-4 w-4" />
+                    </Link>
+                    <Link
+                      href={`/documents/${doc.id}/chunks`}
+                      className="inline-flex h-9 w-9 items-center justify-center rounded-full text-[var(--ink-soft)] hover:bg-[var(--blueprint-soft)] hover:text-[var(--ink)]"
+                      aria-label={`View chunks for ${doc.filename}`}
+                      title="View chunks"
+                    >
+                      <Layers className="h-4 w-4" />
                     </Link>
                     <Button
                       type="button"
@@ -188,4 +218,9 @@ function formatDate(iso: string): string {
   } catch {
     return iso;
   }
+}
+
+function formatChunkCount(count: number): string {
+  if (count <= 0) return "0 chunks";
+  return `${count} chunk${count === 1 ? "" : "s"}`;
 }
