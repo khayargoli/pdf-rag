@@ -38,9 +38,9 @@ export async function retrieve(
   const config = getRetrievalConfig();
   const wantRerank = config.rerankEnabled;
   const finalCount = options.matchCount ?? (wantRerank ? config.rerankTopK : config.matchCount);
-  const candidateCount = wantRerank
-    ? Math.max(config.candidateCount, finalCount)
-    : Math.max(finalCount, Math.min(config.candidateCount, finalCount * 3));
+  // Always pull at least candidateCount from each branch before RRF; never shrink
+  // the pool when matchCount is small.
+  const candidateCount = Math.max(config.candidateCount, finalCount);
 
   const embedding = await embedQuery(trimmed);
 
@@ -49,7 +49,8 @@ export async function retrieve(
     query_text: trimmed,
     match_user_id: userData.user.id,
     document_ids: options.documentIds?.length ? options.documentIds : null,
-    match_count: wantRerank ? candidateCount : finalCount,
+    // Fetch a wider fused set, then trim in app code (supports merge + fake rerank).
+    match_count: candidateCount,
     candidate_count: candidateCount,
     rrf_k: 60,
   });
@@ -63,10 +64,26 @@ export async function retrieve(
 
   // Feature-flagged "rerank": currently keeps top-K by RRF from a larger candidate set.
   // Swap in Voyage/Cohere rerank later without changing callers.
-  if (wantRerank) {
-    return mapped.slice(0, finalCount);
+  return mapped.slice(0, finalCount);
+}
+
+/** Merge multiple retrieval lists by chunk id, keeping the best RRF score. */
+export function mergeRetrievedChunks(
+  lists: RetrievedChunk[][],
+  limit: number,
+): RetrievedChunk[] {
+  const byId = new Map<string, RetrievedChunk>();
+  for (const list of lists) {
+    for (const chunk of list) {
+      const existing = byId.get(chunk.id);
+      if (!existing || chunk.rrfScore > existing.rrfScore) {
+        byId.set(chunk.id, chunk);
+      }
+    }
   }
-  return mapped;
+  return [...byId.values()]
+    .sort((a, b) => b.rrfScore - a.rrfScore || a.pageStart - b.pageStart)
+    .slice(0, limit);
 }
 
 function mapRow(row: MatchChunkRow): RetrievedChunk {
