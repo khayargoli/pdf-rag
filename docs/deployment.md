@@ -122,7 +122,7 @@ left blank, Render looks for `./Dockerfile` and fails with
 
 Copy from `apps/worker/.env.example`:
 
-- `DATABASE_URL` (Supabase Postgres connection string; prefer pooler if offered)
+- `DATABASE_URL` — **use the Supabase pooler URI (IPv4), not the direct DB host**
 - `SUPABASE_URL`
 - `SUPABASE_SERVICE_ROLE_KEY`
 - `STORAGE_BUCKET=documents`
@@ -130,6 +130,26 @@ Copy from `apps/worker/.env.example`:
 - `WORKER_SHARED_SECRET` (must match Vercel)
 - Limits: `MAX_PDF_MB`, `MAX_PDF_PAGES`, chunk/poll settings
 - Optional: `SENTRY_DSN`, `CORS_ALLOW_ORIGINS` (usually leave empty — wake is server-to-server from Vercel)
+
+#### `DATABASE_URL` (IPv6 / “Network is unreachable”)
+
+If Render logs show:
+
+```text
+worker_loop_error … connection to server at "2406:…" port 5432 failed: Network is unreachable
+```
+
+the direct Supabase host (`db.<project>.supabase.co`) resolved to **IPv6**, and Render can’t reach it. Fix:
+
+1. Supabase Dashboard → **Project Settings** → **Database** → **Connect**.
+2. Choose **Connection pooling** → mode **Session** (port `5432`).
+3. Copy the URI (host looks like `aws-0-<region>.pooler.supabase.com`, user often `postgres.<project-ref>`).
+4. Paste it as Render `DATABASE_URL` (replace `[YOUR-PASSWORD]` with the DB password).
+5. Save env → **Manual Deploy** / restart the service.
+
+Confirm with `GET /health` still `ok`, then re-upload (or re-queue) a PDF — status should leave `queued`.
+
+Do **not** use Transaction pooler (port `6543`) for this worker; job claiming uses `FOR UPDATE` transactions that need Session mode.
 
 ### Railway / Fly.io
 

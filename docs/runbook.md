@@ -62,12 +62,12 @@ Jobs with stale `locked_at` are reclaimed by the worker (`STALE_JOB_SECONDS`, de
 
 ## Rotate keys
 
-| Secret | Steps |
-| --- | --- |
-| `WORKER_SHARED_SECRET` | Generate a new random string → set on **worker** and **Vercel** together → redeploy both → old wake calls fail until both are updated. |
-| Supabase anon / service role | Dashboard → Project Settings → API → reset → update Vercel + worker env → redeploy. Sessions using the old anon JWT secret may need users to sign in again if the JWT secret rotated. |
-| `XAI_API_KEY` / `ANTHROPIC_API_KEY` / `EMBEDDING_API_KEY` | Rotate at the provider → update Vercel (and worker for embeddings) → redeploy. No DB migration. |
-| Sentry DSN | Create a new project key → update `SENTRY_DSN` / `NEXT_PUBLIC_SENTRY_DSN` → redeploy. |
+| Secret                                                    | Steps                                                                                                                                                                                 |
+| --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `WORKER_SHARED_SECRET`                                    | Generate a new random string → set on **worker** and **Vercel** together → redeploy both → old wake calls fail until both are updated.                                                |
+| Supabase anon / service role                              | Dashboard → Project Settings → API → reset → update Vercel + worker env → redeploy. Sessions using the old anon JWT secret may need users to sign in again if the JWT secret rotated. |
+| `XAI_API_KEY` / `ANTHROPIC_API_KEY` / `EMBEDDING_API_KEY` | Rotate at the provider → update Vercel (and worker for embeddings) → redeploy. No DB migration.                                                                                       |
+| Sentry DSN                                                | Create a new project key → update `SENTRY_DSN` / `NEXT_PUBLIC_SENTRY_DSN` → redeploy.                                                                                                 |
 
 Never commit rotated values. Prefer host secret stores (Vercel / Render env).
 
@@ -93,14 +93,14 @@ Until re-embedding finishes, retrieval quality will be wrong or queries will fai
 
 Configured via web env (defaults in code):
 
-| Variable | Default | Effect |
-| --- | --- | --- |
-| `RATE_LIMIT_CHAT_PER_MINUTE` | 20 | User messages / rolling 60s |
-| `RATE_LIMIT_UPLOAD_PER_MINUTE` | 10 | Document creates / rolling 60s |
-| `MAX_DOCUMENTS_PER_USER` | 100 | Hard cap on document rows |
-| `MAX_STORAGE_MB_PER_USER` | 1024 | Sum of `documents.size_bytes` |
-| `MAX_CONVERSATION_MESSAGES` | 20 | History window loaded for chat |
-| `DAILY_TOKEN_CAP` | 200000 | Sum of assistant `token_usage.totalTokens` (UTC day) |
+| Variable                       | Default | Effect                                               |
+| ------------------------------ | ------- | ---------------------------------------------------- |
+| `RATE_LIMIT_CHAT_PER_MINUTE`   | 20      | User messages / rolling 60s                          |
+| `RATE_LIMIT_UPLOAD_PER_MINUTE` | 10      | Document creates / rolling 60s                       |
+| `MAX_DOCUMENTS_PER_USER`       | 100     | Hard cap on document rows                            |
+| `MAX_STORAGE_MB_PER_USER`      | 1024    | Sum of `documents.size_bytes`                        |
+| `MAX_CONVERSATION_MESSAGES`    | 20      | History window loaded for chat                       |
+| `DAILY_TOKEN_CAP`              | 200000  | Sum of assistant `token_usage.totalTokens` (UTC day) |
 
 429 responses include `Retry-After` when rate-limited.
 
@@ -115,6 +115,12 @@ Configured via web env (defaults in code):
 Correlate with `document_id` / `job_id` / `conversationId`. Do not paste full PDF text into tickets.
 
 ---
+
+## Documents stuck on `queued`
+
+1. Render logs repeating `Network is unreachable` / IPv6 (`2406:…`) → switch `DATABASE_URL` to Supabase **Session pooler** (see [deployment.md](./deployment.md)).
+2. No worker logs / cold starts only → set Vercel `WORKER_BASE_URL` + matching `WORKER_SHARED_SECRET`, or use an always-on Render plan.
+3. Wake test: `POST /jobs/wake` with `Authorization: Bearer <secret>` → `{"status":"woken"}`.
 
 ## Health checks
 
