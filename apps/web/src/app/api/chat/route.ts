@@ -3,7 +3,6 @@ import { z } from "zod";
 
 import { requireUser } from "@/lib/auth/require-user";
 import { citationsFromChunks, type Citation } from "@/lib/chat/citations";
-import { getRetrievalConfig } from "@/lib/config/embeddings";
 import { getMaxConversationMessages } from "@/lib/config/limits";
 import {
   RAG_SYSTEM_PROMPT,
@@ -14,11 +13,7 @@ import {
 import { captureException } from "@/lib/observability/errors";
 import { logger } from "@/lib/observability/logger";
 import { assertChatRateLimit, RateLimitError, rateLimitHeaders } from "@/lib/rate-limit";
-import {
-  normalizeSearchQuery,
-  shouldRewriteFollowUp,
-} from "@/lib/retrieval/query-rewrite";
-import { mergeRetrievedChunks, retrieve } from "@/lib/retrieval/retrieve";
+import { retrieve } from "@/lib/retrieval/retrieve";
 import { assertUnderDailyTokenCap } from "@/lib/usage/tokens";
 
 export const runtime = "nodejs";
@@ -125,52 +120,27 @@ export async function POST(request: Request) {
   }
 
   const llm = getLLMProvider();
-  const retrievalConfig = getRetrievalConfig();
-  const matchCount = retrievalConfig.matchCount;
   let searchQuery = message;
-  let rewrittenQuery: string | null = null;
-
-  if (historyRows.length > 0 && shouldRewriteFollowUp(message)) {
+  if (historyRows.length > 0) {
     const transcript = historyRows
       .slice(-6)
       .map((row) => `${row.role}: ${row.content}`)
       .join("\n");
     try {
-      const rewritten = normalizeSearchQuery(
-        await llm.completeShort(
-          `${REWRITE_PROMPT_PREFIX}Chat history:\n${transcript}\n\nFollow-up: ${message}`,
-        ),
-        message,
+      searchQuery = await llm.completeShort(
+        `${REWRITE_PROMPT_PREFIX}Chat history:\n${transcript}\n\nFollow-up: ${message}`,
       );
-      if (rewritten.toLowerCase() !== message.trim().toLowerCase()) {
-        rewrittenQuery = rewritten;
-        searchQuery = rewritten;
-      }
+      if (!searchQuery.trim()) searchQuery = message;
     } catch {
-      // Keep the original user message for retrieval.
+      searchQuery = message;
     }
   }
 
   const retrievalStartedAt = Date.now();
-  const primaryChunks = await retrieve(searchQuery, {
+  const chunks = await retrieve(searchQuery, {
     documentIds,
-    matchCount,
+    matchCount: 8,
   });
-  // If we rewrote the follow-up, also search the raw question and merge so a
-  // bad rewrite cannot hide chunks that the original wording would have found.
-  const chunks =
-    rewrittenQuery != null
-      ? mergeRetrievedChunks(
-          [
-            primaryChunks,
-            await retrieve(message, {
-              documentIds,
-              matchCount,
-            }),
-          ],
-          matchCount,
-        )
-      : primaryChunks;
   const retrievalMs = Date.now() - retrievalStartedAt;
   const citations = citationsFromChunks(chunks);
   const chunkIds = chunks.map((c) => c.id);
