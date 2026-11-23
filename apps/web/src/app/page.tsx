@@ -19,9 +19,9 @@ export default async function HomePage() {
 
   return (
     <main className="amp-shell">
-      <div className="relative mx-auto flex min-h-screen w-full max-w-6xl flex-col px-6 pb-16 pt-8 sm:px-10">
-        <header className="amp-reveal flex items-center justify-between">
-          <BrandMark />
+      <div className="relative mx-auto flex min-h-[100dvh] w-full max-w-6xl flex-col px-4 pb-12 pt-6 sm:px-8 sm:pb-16 sm:pt-8 lg:px-10">
+        <header className="amp-reveal flex items-center justify-between gap-3">
+          <BrandMark markClassName="h-8 w-8" />
           <Link
             href="/login"
             className={cn(buttonVariants({ variant: "ghost", size: "sm" }))}
@@ -30,27 +30,30 @@ export default async function HomePage() {
           </Link>
         </header>
 
-        <section className="relative mt-16 flex flex-1 flex-col justify-center gap-8 pb-10 sm:mt-20 lg:mt-8 lg:max-w-[58%]">
-          <p className="amp-reveal amp-reveal-delay-1 inline-flex w-fit items-center gap-2 rounded-full border border-[var(--line)] bg-white/70 px-3 py-1 text-xs font-semibold tracking-[0.14em] text-[var(--blueprint)] uppercase backdrop-blur-sm">
+        <section className="relative mt-10 flex flex-1 flex-col justify-center gap-6 pb-8 sm:mt-16 sm:gap-8 sm:pb-10 lg:mt-8 lg:max-w-[58%]">
+          <p className="amp-reveal amp-reveal-delay-1 inline-flex w-fit items-center gap-2 rounded-full border border-[var(--line)] bg-white/70 px-3 py-1 text-[0.65rem] font-semibold tracking-[0.14em] text-[var(--blueprint)] uppercase backdrop-blur-sm sm:text-xs">
             Private PDF Q&amp;A
           </p>
 
-          <h1 className="amp-reveal amp-reveal-delay-2 amp-brand max-w-[11ch] text-[clamp(3.4rem,9vw,6.4rem)] text-[var(--ink)]">
+          <h1 className="amp-reveal amp-reveal-delay-2 amp-brand max-w-[11ch] text-[clamp(2.6rem,12vw,6.4rem)] text-[var(--ink)]">
             AskMyPDFs
           </h1>
 
-          <p className="amp-reveal amp-reveal-delay-3 max-w-xl text-xl leading-relaxed text-[var(--ink-soft)] sm:text-2xl">
+          <p className="amp-reveal amp-reveal-delay-3 max-w-xl text-base leading-relaxed text-[var(--ink-soft)] sm:text-xl lg:text-2xl">
             Upload your documents. Ask anything. Get answers with page-level
             citations — not guesses.
           </p>
 
-          <div className="amp-reveal amp-reveal-delay-4 flex flex-wrap items-center gap-3">
-            <Link href="/login" className={cn(buttonVariants({ variant: "accent", size: "lg" }))}>
+          <div className="amp-reveal amp-reveal-delay-4 flex w-full flex-col gap-3 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center">
+            <Link
+              href="/login"
+              className={cn(buttonVariants({ variant: "accent", size: "lg" }), "w-full sm:w-auto")}
+            >
               Sign in with Google
             </Link>
             <Link
               href="/how-it-works"
-              className={cn(buttonVariants({ variant: "outline", size: "lg" }))}
+              className={cn(buttonVariants({ variant: "outline", size: "lg" }), "w-full sm:w-auto")}
             >
               How it works?
             </Link>

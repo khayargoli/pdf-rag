@@ -28,7 +28,7 @@ export async function GET(_request: Request, context: RouteContext) {
   const bucket = getStorageBucket();
   const { data: signed, error: signError } = await supabase.storage
     .from(bucket)
-    .createSignedUrl(document.storage_path, 60 * 10);
+    .createSignedUrl(document.storage_path, 60 * 30);
 
   if (signError || !signed?.signedUrl) {
     return NextResponse.json(

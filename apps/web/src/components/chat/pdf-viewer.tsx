@@ -1,19 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Document, Page, pdfjs } from "react-pdf";
 
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import type { Citation } from "@/lib/chat/citations";
-
-import "react-pdf/dist/Page/AnnotationLayer.css";
-import "react-pdf/dist/Page/TextLayer.css";
-
-pdfjs.GlobalWorkerOptions.workerSrc = new URL(
-  "pdfjs-dist/build/pdf.worker.min.mjs",
-  import.meta.url,
-).toString();
 
 type PdfViewerProps = {
   citation: Citation | null;
@@ -23,7 +14,6 @@ type PdfViewerProps = {
 export function PdfViewer({ citation, onClose }: PdfViewerProps) {
   const [url, setUrl] = useState<string | null>(null);
   const [page, setPage] = useState(1);
-  const [numPages, setNumPages] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
@@ -60,9 +50,11 @@ export function PdfViewer({ citation, onClose }: PdfViewerProps) {
 
   if (!citation) return null;
 
+  const viewerSrc = url ? `${url}#page=${page}` : null;
+
   return (
-    <aside className="flex w-full max-w-xl flex-col border-l border-neutral-200 bg-white">
-      <div className="flex items-start justify-between gap-2 border-b border-neutral-200 px-4 py-3">
+    <aside className="fixed inset-0 z-40 flex flex-col bg-white md:static md:max-w-xl md:border-l md:border-[var(--line)]">
+      <div className="flex items-start justify-between gap-2 border-b border-[var(--line)] px-4 py-3">
         <div className="min-w-0">
           <p className="truncate text-sm font-semibold">{citation.filename}</p>
           <p className="text-xs text-muted-foreground">
@@ -79,7 +71,7 @@ export function PdfViewer({ citation, onClose }: PdfViewerProps) {
         {citation.snippet}
       </div>
 
-      <div className="flex items-center justify-between gap-2 border-b border-neutral-200 px-4 py-2 text-sm">
+      <div className="flex items-center justify-between gap-2 border-b border-[var(--line)] px-4 py-2 text-sm">
         <Button
           type="button"
           variant="outline"
@@ -89,43 +81,31 @@ export function PdfViewer({ citation, onClose }: PdfViewerProps) {
         >
           Prev
         </Button>
-        <span className="text-muted-foreground">
-          Page {page}
-          {numPages ? ` / ${numPages}` : ""}
-        </span>
+        <span className="text-muted-foreground">Page {page}</span>
         <Button
           type="button"
           variant="outline"
           size="sm"
-          disabled={numPages > 0 && page >= numPages}
-          onClick={() => setPage((p) => (numPages ? Math.min(numPages, p + 1) : p + 1))}
+          onClick={() => setPage((p) => p + 1)}
         >
           Next
         </Button>
       </div>
 
-      <div className="flex-1 overflow-auto bg-neutral-100 p-3">
-        {loading ? <Spinner label="Loading PDF…" /> : null}
-        {error ? <p className="text-sm text-red-700">{error}</p> : null}
-        {url ? (
-          <Document
-            file={url}
-            loading={<Spinner label="Rendering…" />}
-            onLoadSuccess={(info) => setNumPages(info.numPages)}
-            onLoadError={(err) => setError(err.message)}
-          >
-            <Page
-              pageNumber={page}
-              width={480}
-              customTextRenderer={({ str }) => {
-                const needle = citation.snippet.slice(0, 40).trim();
-                if (needle && str.includes(needle.slice(0, 20))) {
-                  return `<mark>${str}</mark>`;
-                }
-                return str;
-              }}
-            />
-          </Document>
+      <div className="relative min-h-0 flex-1 bg-neutral-100">
+        {loading ? (
+          <div className="absolute inset-0 z-10 flex items-center justify-center bg-white/80">
+            <Spinner label="Loading PDF…" />
+          </div>
+        ) : null}
+        {error ? <p className="p-4 text-sm text-red-700">{error}</p> : null}
+        {viewerSrc ? (
+          <iframe
+            key={viewerSrc}
+            src={viewerSrc}
+            title={citation.filename}
+            className="h-full min-h-[50dvh] w-full border-0 md:min-h-0"
+          />
         ) : null}
       </div>
     </aside>

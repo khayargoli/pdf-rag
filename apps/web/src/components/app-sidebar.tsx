@@ -18,13 +18,19 @@ const navItems = [
 
 type AppSidebarProps = {
   email?: string | null;
+  className?: string;
 };
 
-export function AppSidebar({ email }: AppSidebarProps) {
+export function AppSidebar({ email, className }: AppSidebarProps) {
   const pathname = usePathname();
 
   return (
-    <aside className="flex w-60 shrink-0 flex-col border-r border-[var(--line)] bg-[var(--ink)] px-3 py-5 text-white">
+    <aside
+      className={cn(
+        "flex h-full w-60 shrink-0 flex-col border-r border-[var(--line)] bg-[var(--ink)] px-3 py-5 text-white",
+        className,
+      )}
+    >
       <div className="mb-8 px-2">
         <BrandMark variant="onDark" markClassName="h-8 w-8" />
         <p className="mt-3 truncate text-xs text-white/55">{email ?? "Signed in"}</p>

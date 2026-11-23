@@ -32,6 +32,7 @@ export function ChatPageClient({ documents }: { documents: DocOption[] }) {
   const [streaming, setStreaming] = useState(false);
   const [loadingConversations, setLoadingConversations] = useState(true);
   const [loadingMessages, setLoadingMessages] = useState(false);
+  const [showConversations, setShowConversations] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [activeCitation, setActiveCitation] = useState<Citation | null>(null);
   const abortRef = useRef<AbortController | null>(null);
@@ -86,6 +87,7 @@ export function ChatPageClient({ documents }: { documents: DocOption[] }) {
     setConversationId(id);
     setError(null);
     setActiveCitation(null);
+    setShowConversations(false);
     try {
       await loadMessages(id);
     } catch (err) {
@@ -232,9 +234,29 @@ export function ChatPageClient({ documents }: { documents: DocOption[] }) {
   }, [documents, selectedDocIds]);
 
   return (
-    <div className="flex min-h-0 flex-1">
-      <aside className="flex w-56 shrink-0 flex-col border-r border-[var(--line)] bg-white/70">
-        <div className="border-b border-[var(--line)] p-3">
+    <div className="relative flex min-h-0 flex-1 flex-col md:flex-row">
+      <div className="flex items-center gap-2 border-b border-[var(--line)] bg-white/80 px-3 py-2 md:hidden">
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          onClick={() => setShowConversations((value) => !value)}
+        >
+          Chats
+        </Button>
+        <Button type="button" variant="accent" size="sm" onClick={startNewChat}>
+          New
+        </Button>
+        {streaming ? <Spinner className="ml-auto" label="Generating…" /> : null}
+      </div>
+
+      <aside
+        className={`z-20 flex w-full shrink-0 flex-col border-[var(--line)] bg-white/95 md:static md:flex md:w-56 md:border-r ${showConversations
+            ? "absolute inset-x-0 top-[3.25rem] bottom-0 border-b shadow-lg md:top-auto"
+            : "hidden"
+          }`}
+      >
+        <div className="hidden border-b border-[var(--line)] p-3 md:block">
           <Button type="button" variant="accent" className="w-full" onClick={startNewChat}>
             New chat
           </Button>
@@ -264,12 +286,13 @@ export function ChatPageClient({ documents }: { documents: DocOption[] }) {
         </div>
       </aside>
 
-      <section className="flex min-w-0 flex-1 flex-col">
-        <div className="border-b border-[var(--line)] bg-white/50 px-4 py-3">
-          <div className="flex items-center justify-between gap-3">
+      <section className="flex min-h-0 min-w-0 flex-1 flex-col">
+        <div className="border-b border-[var(--line)] bg-white/50 px-3 py-3 sm:px-4">
+          <div className="hidden items-center justify-between gap-3 md:flex">
             <h1 className="amp-brand text-2xl text-[var(--ink)]">Chat</h1>
             {streaming ? <Spinner label="Generating…" /> : null}
           </div>
+          <h1 className="amp-brand text-xl text-[var(--ink)] md:hidden">Chat</h1>
           <p className="text-xs text-muted-foreground">
             Answers only from your PDFs · filter: {docFilterLabel}
           </p>

@@ -48,9 +48,61 @@ export function DocumentsTable({ documents, onDeleted }: DocumentsTableProps) {
   }
 
   return (
-    <div className="space-y-2">
+    <div className="space-y-3">
       {error ? <p className="text-sm text-[var(--danger)]">{error}</p> : null}
-      <div className="overflow-x-auto rounded-2xl border border-[var(--line)] bg-white/90 shadow-[0_16px_40px_-34px_rgba(11,19,32,0.4)]">
+
+      <div className="space-y-3 md:hidden">
+        {documents.map((doc) => (
+          <article
+            key={doc.id}
+            className="rounded-2xl border border-[var(--line)] bg-white/90 p-4 shadow-[0_12px_30px_-28px_rgba(11,19,32,0.45)]"
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <h2 className="truncate font-semibold text-[var(--ink)]">{doc.filename}</h2>
+                <p className="mt-1 text-xs text-muted-foreground">{formatDate(doc.created_at)}</p>
+              </div>
+              <StatusBadge status={doc.status} />
+            </div>
+            {doc.error_message ? (
+              <p className="mt-2 text-xs text-[var(--danger)]">{doc.error_message}</p>
+            ) : null}
+            <div className="mt-3 flex items-center justify-between gap-2">
+              <p className="text-xs text-muted-foreground">
+                {doc.page_count ? `${doc.page_count} pages` : "Pages —"}
+              </p>
+              <div className="flex items-center gap-1">
+                <Link
+                  href={`/documents/${doc.id}/view`}
+                  className="inline-flex h-9 items-center gap-1.5 rounded-full border border-[var(--line)] px-3 text-xs font-semibold text-[var(--ink)]"
+                >
+                  <Eye className="h-3.5 w-3.5" />
+                  View
+                </Link>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  disabled={deletingId === doc.id}
+                  onClick={() => void handleDelete(doc.id, doc.filename)}
+                  aria-label={`Delete ${doc.filename}`}
+                >
+                  {deletingId === doc.id ? (
+                    <span
+                      className="h-4 w-4 animate-spin rounded-full border-2 border-[var(--mist)] border-t-[var(--accent)]"
+                      aria-hidden
+                    />
+                  ) : (
+                    <Trash2 className="h-4 w-4" />
+                  )}
+                </Button>
+              </div>
+            </div>
+          </article>
+        ))}
+      </div>
+
+      <div className="hidden overflow-x-auto rounded-2xl border border-[var(--line)] bg-white/90 shadow-[0_16px_40px_-34px_rgba(11,19,32,0.4)] md:block">
         <table className="min-w-full text-left text-sm">
           <thead className="border-b border-[var(--line)] bg-[var(--blueprint-soft)]/50 text-xs uppercase tracking-wide text-[var(--ink-soft)]">
             <tr>

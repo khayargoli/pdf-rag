@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 
-import { AppSidebar } from "@/components/app-sidebar";
+import { AppShell } from "@/components/app-shell";
 import { createClient } from "@/lib/supabase/server";
 
 export default async function AuthenticatedLayout({
@@ -19,10 +19,5 @@ export default async function AuthenticatedLayout({
   const { data: userData } = await supabase.auth.getUser();
   const email = userData.user?.email ?? null;
 
-  return (
-    <div className="flex min-h-screen bg-[var(--paper)]">
-      <AppSidebar email={email} />
-      <div className="flex min-h-0 min-w-0 flex-1 flex-col">{children}</div>
-    </div>
-  );
+  return <AppShell email={email}>{children}</AppShell>;
 }

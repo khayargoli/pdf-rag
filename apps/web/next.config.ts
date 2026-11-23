@@ -2,7 +2,7 @@ import type { NextConfig } from "next";
 import { withSentryConfig } from "@sentry/nextjs/config";
 
 const nextConfig: NextConfig = {
-  transpilePackages: ["react-pdf", "pdfjs-dist"],
+  // react-pdf removed from viewers; native iframe is used for production stability.
 };
 
 export default withSentryConfig(nextConfig, {
