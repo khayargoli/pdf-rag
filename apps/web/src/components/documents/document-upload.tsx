@@ -4,6 +4,7 @@ import { useCallback, useRef, useState } from "react";
 import { Upload } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { Spinner } from "@/components/ui/spinner";
 import { cn } from "@/lib/utils";
 import {
   DuplicateDocumentError,
@@ -119,12 +120,10 @@ export function DocumentUpload({ maxPdfMb, onUploaded }: DocumentUploadProps) {
         />
       </div>
 
+      {busy ? <Spinner label={progress ? `Uploading… ${progress.percent}%` : "Preparing upload…"} /> : null}
+
       {progress ? (
         <div className="space-y-1">
-          <div className="flex justify-between text-xs text-muted-foreground">
-            <span>Uploading…</span>
-            <span>{progress.percent}%</span>
-          </div>
           <div className="h-2 overflow-hidden rounded-full bg-[var(--muted)]">
             <div
               className="h-full rounded-full bg-[var(--accent)] transition-[width]"

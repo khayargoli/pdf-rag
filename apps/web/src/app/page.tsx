@@ -39,7 +39,7 @@ export default async function HomePage() {
             AskMyPDFs
           </h1>
 
-          <p className="amp-reveal amp-reveal-delay-3 max-w-xl font-[family-name:var(--font-serif)] text-xl leading-relaxed text-[var(--ink-soft)] sm:text-2xl">
+          <p className="amp-reveal amp-reveal-delay-3 max-w-xl text-xl leading-relaxed text-[var(--ink-soft)] sm:text-2xl">
             Upload your documents. Ask anything. Get answers with page-level
             citations — not guesses.
           </p>
@@ -89,7 +89,7 @@ export default async function HomePage() {
               <div className="mt-6 h-2.5 w-[88%] rounded-full bg-[var(--mist)]" />
               <div className="h-2.5 w-[72%] rounded-full bg-[var(--mist)]" />
             </div>
-            <p className="mt-8 font-[family-name:var(--font-serif)] text-sm leading-relaxed text-[var(--ink-soft)]">
+            <p className="mt-8 text-sm leading-relaxed text-[var(--ink-soft)]">
               “Revenue grew 18% year over year, driven by enterprise renewals…”
             </p>
             <div className="absolute -left-6 top-16 rounded-2xl border border-[var(--line)] bg-[var(--ink)] px-4 py-3 text-sm text-white shadow-xl">

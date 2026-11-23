@@ -1,9 +1,11 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
-import { Trash2 } from "lucide-react";
+import { Eye, Trash2 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { Spinner } from "@/components/ui/spinner";
 import { StatusBadge } from "@/components/documents/status-badge";
 import type { DocumentRow } from "@/lib/documents/types";
 
@@ -79,23 +81,41 @@ export function DocumentsTable({ documents, onDeleted }: DocumentsTableProps) {
                 <td className="px-4 py-3 text-muted-foreground">
                   {formatDate(doc.created_at)}
                 </td>
-                <td className="px-4 py-3 text-right">
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    disabled={deletingId === doc.id}
-                    onClick={() => void handleDelete(doc.id, doc.filename)}
-                    aria-label={`Delete ${doc.filename}`}
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </Button>
+                <td className="px-4 py-3">
+                  <div className="flex items-center justify-end gap-1">
+                    <Link
+                      href={`/documents/${doc.id}/view`}
+                      className="inline-flex h-9 w-9 items-center justify-center rounded-full text-[var(--ink-soft)] hover:bg-[var(--blueprint-soft)] hover:text-[var(--ink)]"
+                      aria-label={`View ${doc.filename}`}
+                      title="View PDF"
+                    >
+                      <Eye className="h-4 w-4" />
+                    </Link>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      disabled={deletingId === doc.id}
+                      onClick={() => void handleDelete(doc.id, doc.filename)}
+                      aria-label={`Delete ${doc.filename}`}
+                    >
+                      {deletingId === doc.id ? (
+                        <span
+                          className="h-4 w-4 animate-spin rounded-full border-2 border-[var(--mist)] border-t-[var(--accent)]"
+                          aria-hidden
+                        />
+                      ) : (
+                        <Trash2 className="h-4 w-4" />
+                      )}
+                    </Button>
+                  </div>
                 </td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
+      {deletingId ? <Spinner label="Deleting document…" /> : null}
     </div>
   );
 }

@@ -26,7 +26,7 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
         <div className="amp-reveal amp-reveal-delay-1 rounded-[1.5rem] border border-[var(--line)] bg-white/80 p-8 shadow-[0_24px_60px_-36px_rgba(11,19,32,0.45)] backdrop-blur-md">
           <div className="space-y-3">
             <h1 className="amp-brand text-4xl text-[var(--ink)]">Sign in</h1>
-            <p className="font-[family-name:var(--font-serif)] text-lg leading-relaxed text-[var(--ink-soft)]">
+            <p className="text-lg leading-relaxed text-[var(--ink-soft)]">
               Use Google to open your private PDF library and start asking
               grounded questions.
             </p>

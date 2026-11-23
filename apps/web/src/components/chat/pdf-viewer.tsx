@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { Document, Page, pdfjs } from "react-pdf";
 
 import { Button } from "@/components/ui/button";
+import { Spinner } from "@/components/ui/spinner";
 import type { Citation } from "@/lib/chat/citations";
 
 import "react-pdf/dist/Page/AnnotationLayer.css";
@@ -104,12 +105,12 @@ export function PdfViewer({ citation, onClose }: PdfViewerProps) {
       </div>
 
       <div className="flex-1 overflow-auto bg-neutral-100 p-3">
-        {loading ? <p className="text-sm text-muted-foreground">Loading PDF…</p> : null}
+        {loading ? <Spinner label="Loading PDF…" /> : null}
         {error ? <p className="text-sm text-red-700">{error}</p> : null}
         {url ? (
           <Document
             file={url}
-            loading={<p className="text-sm text-muted-foreground">Rendering…</p>}
+            loading={<Spinner label="Rendering…" />}
             onLoadSuccess={(info) => setNumPages(info.numPages)}
             onLoadError={(err) => setError(err.message)}
           >

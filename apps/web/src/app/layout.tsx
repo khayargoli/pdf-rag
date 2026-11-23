@@ -1,20 +1,13 @@
 import type { Metadata } from "next";
-import { Bricolage_Grotesque, IBM_Plex_Mono, Source_Serif_4 } from "next/font/google";
+import { DM_Sans, IBM_Plex_Mono } from "next/font/google";
 
 import "./globals.css";
 
-const bricolage = Bricolage_Grotesque({
+const dmSans = DM_Sans({
   subsets: ["latin"],
   display: "swap",
   adjustFontFallback: false,
-  variable: "--font-bricolage",
-});
-
-const serif = Source_Serif_4({
-  subsets: ["latin"],
-  display: "swap",
-  adjustFontFallback: false,
-  variable: "--font-serif",
+  variable: "--font-dm-sans",
 });
 
 const mono = IBM_Plex_Mono({
@@ -40,9 +33,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <body
-        className={`${bricolage.variable} ${serif.variable} ${mono.variable} antialiased`}
-      >
+      <body className={`${dmSans.variable} ${mono.variable} antialiased`}>
         {children}
       </body>
     </html>

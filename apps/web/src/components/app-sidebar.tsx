@@ -11,7 +11,6 @@ import { cn } from "@/lib/utils";
 const navItems = [
   { href: "/documents", label: "Documents" },
   { href: "/chat", label: "Chat" },
-  { href: "/how-it-works", label: "How it works" },
   ...(process.env.NODE_ENV !== "production"
     ? ([{ href: "/dev/retrieve", label: "Retrieve debug" }] as const)
     : []),

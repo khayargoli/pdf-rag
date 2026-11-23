@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { MessageBubble } from "@/components/chat/message-bubble";
 import { PdfViewer } from "@/components/chat/pdf-viewer";
 import { Button } from "@/components/ui/button";
+import { Spinner } from "@/components/ui/spinner";
 import type { Citation } from "@/lib/chat/citations";
 
 type Conversation = {
@@ -29,36 +30,48 @@ export function ChatPageClient({ documents }: { documents: DocOption[] }) {
   const [input, setInput] = useState("");
   const [selectedDocIds, setSelectedDocIds] = useState<string[]>([]);
   const [streaming, setStreaming] = useState(false);
+  const [loadingConversations, setLoadingConversations] = useState(true);
+  const [loadingMessages, setLoadingMessages] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [activeCitation, setActiveCitation] = useState<Citation | null>(null);
   const abortRef = useRef<AbortController | null>(null);
   const bottomRef = useRef<HTMLDivElement | null>(null);
 
-  const loadConversations = useCallback(async () => {
-    const res = await fetch("/api/conversations");
-    const body = await res.json().catch(() => ({}));
-    if (res.ok) setConversations(body.conversations ?? []);
+  const loadConversations = useCallback(async (opts?: { silent?: boolean }) => {
+    if (!opts?.silent) setLoadingConversations(true);
+    try {
+      const res = await fetch("/api/conversations");
+      const body = await res.json().catch(() => ({}));
+      if (res.ok) setConversations(body.conversations ?? []);
+    } finally {
+      if (!opts?.silent) setLoadingConversations(false);
+    }
   }, []);
 
   const loadMessages = useCallback(async (id: string) => {
-    const res = await fetch(`/api/conversations/${id}/messages`);
-    const body = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(body.error ?? "Failed to load messages");
-    setMessages(
-      (body.messages ?? []).map(
-        (row: {
-          id: string;
-          role: "user" | "assistant";
-          content: string;
-          citations?: Citation[];
-        }) => ({
-          id: row.id,
-          role: row.role,
-          content: row.content,
-          citations: (row.citations as Citation[]) ?? [],
-        }),
-      ),
-    );
+    setLoadingMessages(true);
+    try {
+      const res = await fetch(`/api/conversations/${id}/messages`);
+      const body = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(body.error ?? "Failed to load messages");
+      setMessages(
+        (body.messages ?? []).map(
+          (row: {
+            id: string;
+            role: "user" | "assistant";
+            content: string;
+            citations?: Citation[];
+          }) => ({
+            id: row.id,
+            role: row.role,
+            content: row.content,
+            citations: (row.citations as Citation[]) ?? [],
+          }),
+        ),
+      );
+    } finally {
+      setLoadingMessages(false);
+    }
   }, []);
 
   useEffect(() => {
@@ -189,7 +202,7 @@ export function ChatPageClient({ documents }: { documents: DocOption[] }) {
                   : m,
               ),
             );
-            void loadConversations();
+            void loadConversations({ silent: true });
           } else if (eventName === "error") {
             throw new Error(String(data.error ?? "Chat failed"));
           }
@@ -227,7 +240,11 @@ export function ChatPageClient({ documents }: { documents: DocOption[] }) {
           </Button>
         </div>
         <div className="flex-1 overflow-y-auto p-2">
-          {conversations.length === 0 ? (
+          {loadingConversations ? (
+            <div className="px-2 py-4">
+              <Spinner label="Loading chats…" />
+            </div>
+          ) : conversations.length === 0 ? (
             <p className="px-2 py-3 text-xs text-muted-foreground">No conversations yet.</p>
           ) : (
             conversations.map((c) => (
@@ -235,8 +252,8 @@ export function ChatPageClient({ documents }: { documents: DocOption[] }) {
                 key={c.id}
                 type="button"
                 className={`mb-1 w-full rounded-xl px-2.5 py-2 text-left text-xs transition-colors ${conversationId === c.id
-                    ? "bg-[var(--ink)] font-medium text-white"
-                    : "hover:bg-[var(--blueprint-soft)]"
+                  ? "bg-[var(--ink)] font-medium text-white"
+                  : "hover:bg-[var(--blueprint-soft)]"
                   }`}
                 onClick={() => void selectConversation(c.id)}
               >
@@ -249,7 +266,10 @@ export function ChatPageClient({ documents }: { documents: DocOption[] }) {
 
       <section className="flex min-w-0 flex-1 flex-col">
         <div className="border-b border-[var(--line)] bg-white/50 px-4 py-3">
-          <h1 className="amp-brand text-2xl text-[var(--ink)]">Chat</h1>
+          <div className="flex items-center justify-between gap-3">
+            <h1 className="amp-brand text-2xl text-[var(--ink)]">Chat</h1>
+            {streaming ? <Spinner label="Generating…" /> : null}
+          </div>
           <p className="text-xs text-muted-foreground">
             Answers only from your PDFs · filter: {docFilterLabel}
           </p>
@@ -262,8 +282,8 @@ export function ChatPageClient({ documents }: { documents: DocOption[] }) {
                     key={doc.id}
                     type="button"
                     className={`rounded-full border px-2.5 py-1 text-xs font-medium ${active
-                        ? "border-[var(--ink)] bg-[var(--ink)] text-white"
-                        : "border-[var(--line)] bg-white text-[var(--ink-soft)]"
+                      ? "border-[var(--ink)] bg-[var(--ink)] text-white"
+                      : "border-[var(--line)] bg-white text-[var(--ink-soft)]"
                       }`}
                     onClick={() => toggleDoc(doc.id)}
                   >
@@ -289,8 +309,12 @@ export function ChatPageClient({ documents }: { documents: DocOption[] }) {
         </div>
 
         <div className="flex-1 space-y-3 overflow-y-auto px-4 py-4">
-          {messages.length === 0 ? (
-            <p className="font-[family-name:var(--font-serif)] text-base text-[var(--ink-soft)]">
+          {loadingMessages ? (
+            <div className="flex min-h-[12rem] items-center justify-center">
+              <Spinner label="Loading messages…" />
+            </div>
+          ) : messages.length === 0 ? (
+            <p className="text-base text-[var(--ink-soft)]">
               Ask a question about your uploaded PDFs. Citations open the source page.
             </p>
           ) : (

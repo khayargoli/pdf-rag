@@ -42,9 +42,9 @@
   --color-ink: var(--ink);
   --color-accent: var(--accent);
   --color-blueprint: var(--blueprint);
-  --font-sans: var(--font-bricolage), "Segoe UI", sans-serif;
-  --font-display: var(--font-bricolage), "Segoe UI", sans-serif;
-  --font-ui: var(--font-bricolage), "Segoe UI", sans-serif;
+  --font-sans: var(--font-dm-sans), "Segoe UI", sans-serif;
+  --font-display: var(--font-dm-sans), "Segoe UI", sans-serif;
+  --font-ui: var(--font-dm-sans), "Segoe UI", sans-serif;
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
@@ -53,7 +53,7 @@
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: var(--font-bricolage), "Segoe UI", sans-serif;
+  font-family: var(--font-dm-sans), "Segoe UI", sans-serif;
 }
 
 ::selection {
@@ -109,7 +109,7 @@ body {
 }
 
 .amp-brand {
-  font-family: var(--font-bricolage), "Segoe UI", sans-serif;
+  font-family: var(--font-dm-sans), "Segoe UI", sans-serif;
   font-weight: 700;
   letter-spacing: -0.04em;
   line-height: 0.95;
@@ -158,14 +158,14 @@ body {
 }
 
 .amp-prose {
-  font-family: var(--font-serif), Georgia, serif;
+  font-family: var(--font-dm-sans), "Segoe UI", sans-serif;
   color: var(--ink-soft);
 }
 
 .amp-prose h1,
 .amp-prose h2,
 .amp-prose h3 {
-  font-family: var(--font-bricolage), "Segoe UI", sans-serif;
+  font-family: var(--font-dm-sans), "Segoe UI", sans-serif;
   color: var(--ink);
   letter-spacing: -0.03em;
   font-weight: 700;
@@ -243,7 +243,7 @@ body {
   width: 100%;
   border-collapse: collapse;
   margin: 1rem 0 1.5rem;
-  font-family: var(--font-ui), sans-serif;
+  font-family: var(--font-dm-sans), "Segoe UI", sans-serif;
   font-size: 0.92rem;
 }
 

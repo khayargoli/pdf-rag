@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 
 import { DocumentUpload } from "@/components/documents/document-upload";
 import { DocumentsTable } from "@/components/documents/documents-table";
+import { Spinner } from "@/components/ui/spinner";
 import { createClient } from "@/lib/supabase/client";
 import type { DocumentRow } from "@/lib/documents/types";
 
@@ -19,18 +20,24 @@ export function DocumentsPageClient({
   maxPdfMb,
 }: DocumentsPageClientProps) {
   const [documents, setDocuments] = useState<DocumentRow[]>(initialDocuments);
+  const [refreshing, setRefreshing] = useState(false);
 
   const refresh = useCallback(async () => {
-    const supabase = createClient();
-    const { data, error } = await supabase
-      .from("documents")
-      .select(
-        "id, filename, storage_path, file_hash, page_count, status, error_message, created_at, updated_at",
-      )
-      .order("created_at", { ascending: false });
+    setRefreshing(true);
+    try {
+      const supabase = createClient();
+      const { data, error } = await supabase
+        .from("documents")
+        .select(
+          "id, filename, storage_path, file_hash, page_count, status, error_message, created_at, updated_at",
+        )
+        .order("created_at", { ascending: false });
 
-    if (!error && data) {
-      setDocuments(data as DocumentRow[]);
+      if (!error && data) {
+        setDocuments(data as DocumentRow[]);
+      }
+    } finally {
+      setRefreshing(false);
     }
   }, []);
 
@@ -56,7 +63,6 @@ export function DocumentsPageClient({
       )
       .subscribe();
 
-    // Poll as a fallback if Realtime is delayed or unavailable.
     const interval = window.setInterval(() => {
       void refresh();
     }, 8_000);
@@ -69,15 +75,18 @@ export function DocumentsPageClient({
 
   return (
     <main className="flex flex-1 flex-col gap-6 p-6 sm:p-8">
-      <div className="space-y-2">
-        <p className="text-xs font-semibold tracking-[0.16em] text-[var(--blueprint)] uppercase">
-          Library
-        </p>
-        <h1 className="amp-brand text-3xl text-[var(--ink)] sm:text-4xl">Documents</h1>
-        <p className="max-w-2xl font-[family-name:var(--font-serif)] text-base text-[var(--ink-soft)]">
-          Upload PDFs straight to private storage. Status updates live as AskMyPDFs
-          ingests them for chat.
-        </p>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="space-y-2">
+          <p className="text-xs font-semibold tracking-[0.16em] text-[var(--blueprint)] uppercase">
+            Library
+          </p>
+          <h1 className="amp-brand text-3xl text-[var(--ink)] sm:text-4xl">Documents</h1>
+          <p className="max-w-2xl text-base text-[var(--ink-soft)]">
+            Upload PDFs straight to private storage. Status updates live as AskMyPDFs
+            ingests them for chat.
+          </p>
+        </div>
+        {refreshing ? <Spinner label="Refreshing…" /> : null}
       </div>
 
       <DocumentUpload maxPdfMb={maxPdfMb} onUploaded={() => void refresh()} />
