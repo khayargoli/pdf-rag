@@ -1,14 +1,27 @@
 "use client";
 
 import { Trash2 } from "lucide-react";
+import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { MessageBubble } from "@/components/chat/message-bubble";
-import { PdfViewer } from "@/components/chat/pdf-viewer";
 import { useAlerts } from "@/components/ui/alerts";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import type { Citation } from "@/lib/chat/citations";
+
+// react-pdf / PDF.js must not run during SSR — it crashes the chat route in production.
+const PdfViewer = dynamic(
+  () => import("@/components/chat/pdf-viewer").then((mod) => mod.PdfViewer),
+  {
+    ssr: false,
+    loading: () => (
+      <aside className="fixed inset-0 z-40 flex items-center justify-center bg-white md:relative md:w-[min(36rem,75vw)] md:shrink-0 md:border-l md:border-[var(--line)]">
+        <Spinner label="Opening citation…" />
+      </aside>
+    ),
+  },
+);
 
 type Conversation = {
   id: string;
