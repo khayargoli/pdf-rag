@@ -119,8 +119,8 @@ Correlate with `document_id` / `job_id` / `conversationId`. Do not paste full PD
 ## Documents stuck on `queued`
 
 1. Render logs repeating `Network is unreachable` / IPv6 (`2406:…`) → switch `DATABASE_URL` to Supabase **Session pooler** (see [deployment.md](./deployment.md)).
-2. No worker logs / cold starts only → set Vercel `WORKER_BASE_URL` + matching `WORKER_SHARED_SECRET`, or use an always-on Render plan.
-3. Wake test: `POST /jobs/wake` with `Authorization: Bearer <secret>` → `{"status":"woken"}`.
+2. No worker logs / cold starts only → set Vercel `WORKER_BASE_URL` + matching `WORKER_SHARED_SECRET`, or use an always-on Render plan. On free tier, expect up to ~1 minute after upload for the wake call to finish spinning the worker up.
+3. Wake test: `POST /jobs/wake` with `Authorization: Bearer <secret>` → `{"status":"woken"}` (may take 30–60s if the service was asleep).
 
 ## Health checks
 

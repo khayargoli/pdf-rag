@@ -113,7 +113,11 @@ left blank, Render looks for `./Dockerfile` and fails with
    | Docker Build Context Directory | `./apps/worker`            | `.`                    |
 
 4. **Health check path:** `/health`
-5. **Instance:** at least 1 always-on instance (free/sleeping tiers delay ingest).
+5. **Instance:** at least 1 always-on instance when you can (free/sleeping tiers cold-start for ~30–60s).
+
+On free/sleeping tiers, the web app’s ingest route waits up to ~55s (with one retry) on
+`POST /jobs/wake` after queueing, so a cold start can finish. Prefer an always-on plan
+if you need near-instant processing.
 
 **Option B — Blueprint:** use the root [`render.yaml`](../render.yaml), which already sets
 `dockerfilePath` / `dockerContext` to `./apps/worker`.

@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 
 import { requireUser } from "@/lib/auth/require-user";
 import { getStorageBucket } from "@/lib/config/upload";
@@ -9,6 +9,8 @@ import { logger } from "@/lib/observability/logger";
 import { wakeWorker } from "@/lib/worker/wake";
 
 export const runtime = "nodejs";
+/** Allow the post-response wake to wait out a Render free-tier cold start. */
+export const maxDuration = 60;
 
 type RouteContext = {
   params: Promise<{ id: string }>;
@@ -172,14 +174,15 @@ export async function POST(request: Request, context: RouteContext) {
     );
   }
 
-  // Best-effort nudge; polling still picks up the job if this fails.
-  void wakeWorker();
-
   logger.info("document_queued", {
     userId: user.id,
     documentId,
     jobId: job.id,
   });
+
+  // Continue wake after the response so the client is not blocked on cold start.
+  // Polling still picks up the job if wake fails.
+  after(() => wakeWorker());
 
   return NextResponse.json({
     documentId,
