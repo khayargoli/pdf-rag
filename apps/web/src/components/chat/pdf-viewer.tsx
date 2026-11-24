@@ -1,7 +1,15 @@
 "use client";
 
 import { Minus, Plus, RotateCcw } from "lucide-react";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  Component,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type PointerEvent as ReactPointerEvent,
+  type ReactNode,
+} from "react";
 import { Document, Page, pdfjs } from "react-pdf";
 
 import { Button } from "@/components/ui/button";
@@ -11,6 +19,8 @@ import type { Citation } from "@/lib/chat/citations";
 import "react-pdf/dist/Page/AnnotationLayer.css";
 import "react-pdf/dist/Page/TextLayer.css";
 
+// Absolute public URL (not a relative "pdf.worker.mjs") so /chat does not
+// request /chat/pdf.worker.mjs. Keep this in the same module as Document/Page.
 pdfjs.GlobalWorkerOptions.workerSrc = "/pdf.worker.min.mjs";
 
 type PdfViewerProps = {
@@ -36,6 +46,12 @@ function clampZoom(zoom: number) {
   return Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, Math.round(zoom * 100) / 100));
 }
 
+function safePageNumber(value: unknown, fallback = 1) {
+  const n = typeof value === "number" ? value : Number(value);
+  if (!Number.isFinite(n) || n < 1) return fallback;
+  return Math.floor(n);
+}
+
 function readStoredWidth() {
   if (typeof window === "undefined") return DEFAULT_WIDTH;
   const raw = window.localStorage.getItem(WIDTH_STORAGE_KEY);
@@ -44,13 +60,47 @@ function readStoredWidth() {
   return clampWidth(parsed);
 }
 
-export function PdfViewer({ citation, onClose }: PdfViewerProps) {
+type BoundaryProps = {
+  children: ReactNode;
+  onClose: () => void;
+};
+
+type BoundaryState = { error: string | null };
+
+class PdfViewerErrorBoundary extends Component<BoundaryProps, BoundaryState> {
+  state: BoundaryState = { error: null };
+
+  static getDerivedStateFromError(error: unknown): BoundaryState {
+    return {
+      error: error instanceof Error ? error.message : "Failed to open PDF viewer",
+    };
+  }
+
+  render() {
+    if (this.state.error) {
+      return (
+        <aside className="fixed inset-0 z-40 flex flex-col bg-white md:relative md:w-[min(36rem,75vw)] md:shrink-0 md:border-l md:border-[var(--line)]">
+          <div className="flex items-start justify-between gap-2 border-b border-[var(--line)] px-4 py-3">
+            <p className="text-sm font-semibold text-[var(--danger)]">Citation viewer failed</p>
+            <Button type="button" variant="ghost" size="sm" onClick={this.props.onClose}>
+              Close
+            </Button>
+          </div>
+          <p className="p-4 text-sm text-[var(--ink-soft)]">{this.state.error}</p>
+        </aside>
+      );
+    }
+    return this.props.children;
+  }
+}
+
+function PdfViewerInner({ citation, onClose }: PdfViewerProps) {
   const [page, setPage] = useState(1);
   const [pageCount, setPageCount] = useState<number | null>(null);
   const [zoom, setZoom] = useState(DEFAULT_ZOOM);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
-  const [pdfData, setPdfData] = useState<Uint8Array | null>(null);
+  const [pdfUrl, setPdfUrl] = useState<string | null>(null);
   const [width, setWidth] = useState(DEFAULT_WIDTH);
   const [resizing, setResizing] = useState(false);
   const [pageWidth, setPageWidth] = useState(480);
@@ -63,17 +113,24 @@ export function PdfViewer({ citation, onClose }: PdfViewerProps) {
 
   useEffect(() => {
     if (!citation) {
-      setPdfData(null);
+      setPdfUrl((current) => {
+        if (current) URL.revokeObjectURL(current);
+        return null;
+      });
       return;
     }
 
     let cancelled = false;
     const controller = new AbortController();
+    let objectUrl: string | null = null;
 
     setError(null);
     setLoading(true);
-    setPdfData(null);
-    setPage(citation.pageStart);
+    setPdfUrl((current) => {
+      if (current) URL.revokeObjectURL(current);
+      return null;
+    });
+    setPage(safePageNumber(citation.pageStart));
     setPageCount(null);
     setZoom(DEFAULT_ZOOM);
 
@@ -91,7 +148,14 @@ export function PdfViewer({ citation, onClose }: PdfViewerProps) {
         }
         const buffer = await res.arrayBuffer();
         if (cancelled) return;
-        setPdfData(new Uint8Array(buffer));
+        // Blob URL avoids transferring/detaching a TypedArray buffer into the worker.
+        objectUrl = URL.createObjectURL(new Blob([buffer], { type: "application/pdf" }));
+        if (cancelled) {
+          URL.revokeObjectURL(objectUrl);
+          objectUrl = null;
+          return;
+        }
+        setPdfUrl(objectUrl);
       } catch (err) {
         if (cancelled || (err as Error).name === "AbortError") return;
         setLoading(false);
@@ -102,6 +166,7 @@ export function PdfViewer({ citation, onClose }: PdfViewerProps) {
     return () => {
       cancelled = true;
       controller.abort();
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
     };
   }, [citation]);
 
@@ -114,7 +179,7 @@ export function PdfViewer({ citation, onClose }: PdfViewerProps) {
     measure();
     window.addEventListener("resize", measure);
     return () => window.removeEventListener("resize", measure);
-  }, [width, citation, pdfData]);
+  }, [width, citation, pdfUrl]);
 
   useEffect(() => {
     function onWindowResize() {
@@ -147,7 +212,7 @@ export function PdfViewer({ citation, onClose }: PdfViewerProps) {
   }, [onPointerMove]);
 
   const startResize = useCallback(
-    (event: React.PointerEvent<HTMLDivElement>) => {
+    (event: ReactPointerEvent<HTMLDivElement>) => {
       event.preventDefault();
       dragRef.current = { startX: event.clientX, startWidth: width };
       setResizing(true);
@@ -169,12 +234,6 @@ export function PdfViewer({ citation, onClose }: PdfViewerProps) {
       document.body.style.userSelect = "";
     };
   }, [onPointerMove, stopResize]);
-
-  const fileSource = useMemo(() => {
-    if (!pdfData) return null;
-    // Clone so the PDF.js worker can transfer the buffer without emptying state.
-    return { data: pdfData.slice() };
-  }, [pdfData]);
 
   if (!citation) return null;
 
@@ -219,8 +278,10 @@ export function PdfViewer({ citation, onClose }: PdfViewerProps) {
         <div className="min-w-0">
           <p className="truncate text-sm font-semibold">{citation.filename}</p>
           <p className="text-xs text-muted-foreground">
-            Citation [{citation.sourceId}] · page {citation.pageStart}
-            {citation.pageEnd !== citation.pageStart ? `–${citation.pageEnd}` : ""}
+            Citation [{citation.sourceId}] · page {safePageNumber(citation.pageStart)}
+            {citation.pageEnd !== citation.pageStart
+              ? `–${safePageNumber(citation.pageEnd, safePageNumber(citation.pageStart))}`
+              : ""}
           </p>
         </div>
         <Button type="button" variant="ghost" size="sm" onClick={onClose}>
@@ -308,11 +369,14 @@ export function PdfViewer({ citation, onClose }: PdfViewerProps) {
           </div>
         ) : null}
         {error ? <p className="p-4 text-sm text-[var(--danger)]">{error}</p> : null}
-        {fileSource ? (
+        {pdfUrl ? (
           <div className="flex justify-center p-4">
             <Document
-              key={citation.documentId}
-              file={fileSource}
+              key={pdfUrl}
+              file={pdfUrl}
+              // react-pdf 11 defaults to Suspense; suspending into next/dynamic's
+              // boundary unmounts this viewer and abort-loops the PDF fetch.
+              suspense={false}
               loading={null}
               onLoadSuccess={(pdf) => {
                 setPageCount(pdf.numPages);
@@ -330,6 +394,7 @@ export function PdfViewer({ citation, onClose }: PdfViewerProps) {
                 width={renderedWidth}
                 renderAnnotationLayer={false}
                 renderTextLayer={false}
+                suspense={false}
                 loading={null}
                 className="overflow-hidden rounded-sm bg-white"
                 onRenderSuccess={() => setLoading(false)}
@@ -343,5 +408,13 @@ export function PdfViewer({ citation, onClose }: PdfViewerProps) {
         ) : null}
       </div>
     </aside>
+  );
+}
+
+export function PdfViewer({ citation, onClose }: PdfViewerProps) {
+  return (
+    <PdfViewerErrorBoundary onClose={onClose}>
+      <PdfViewerInner citation={citation} onClose={onClose} />
+    </PdfViewerErrorBoundary>
   );
 }

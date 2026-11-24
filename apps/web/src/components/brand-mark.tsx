@@ -17,14 +17,21 @@ export function BrandMark({
 
   return (
     <div className={cn("inline-flex items-center gap-2.5", className)}>
-      <Image
-        src="/logo.png"
-        alt=""
-        width={36}
-        height={36}
-        className={cn("h-9 w-9 object-contain", markClassName)}
-        priority
-      />
+      <span
+        className={cn(
+          "inline-flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[var(--line)] bg-white p-0.5 shadow-sm",
+          markClassName,
+        )}
+      >
+        <Image
+          src="/logo.png"
+          alt=""
+          width={36}
+          height={36}
+          className="h-full w-full rounded-lg object-cover"
+          priority
+        />
+      </span>
       <span
         className={cn(
           "amp-brand text-[1.35rem] sm:text-xl",
