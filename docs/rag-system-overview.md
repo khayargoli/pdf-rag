@@ -33,7 +33,7 @@ Users sign in, upload PDFs, and chat over their own library. Answers are grounde
 | Piece             | Role                                                                                                       |
 | ----------------- | ---------------------------------------------------------------------------------------------------------- |
 | **`apps/web`**    | UI, Google/Supabase auth, signed uploads, job enqueue, hybrid retrieval, LLM streaming chat, conversations |
-| **`apps/worker`** | Poll/claim ingest jobs, download PDF, parse, chunk, Voyage embed, replace chunks                           |
+| **`apps/worker`** | Poll/claim ingest jobs, download PDF, parse, LangChain chunk + Voyage embed, replace chunks                |
 | **Supabase**      | Auth, Postgres (documents/chunks/jobs/chat), pgvector + full-text search, private Storage, Realtime status |
 | **`eval/`**       | Retrieval hit@k / MRR and optional LLM-as-judge for answer quality                                         |
 
@@ -69,8 +69,8 @@ How a PDF becomes searchable:
 3. **Enqueue** — Web sets the document to `queued`, inserts an `ingestion_jobs` row, and best-effort wakes the worker (`POST /jobs/wake` with shared secret).
 4. **Claim** — Worker recovers stale jobs, then claims the oldest queued job (`SKIP LOCKED`), bumps attempts, and sets document/job to `processing`.
 5. **Parse** — PyMuPDF extracts text (blocks + tables as markdown), strips headers/footers, applies heading heuristics and reading order. Pages below `MIN_CHARS_PER_PAGE` are marked `low_text`. **OCR is not run yet** in the parse path; the production Docker image still ships Tesseract for OCR-ready deploys.
-6. **Chunk** — Headings define sections; paragraphs pack toward `CHUNK_TARGET_TOKENS` (~500) with `CHUNK_OVERLAP_TOKENS` (~60). Large tables are split by rows with header repetition rather than mid-cell cuts.
-7. **Embed** — Voyage (`voyage-4`, 1024 dims) embeds each chunk with `input_type=document`. The embedding input may include document/section context; stored `content` stays the clean chunk text.
+6. **Chunk** — Headings define sections; paragraph runs are split with LangChain `RecursiveCharacterTextSplitter` toward `CHUNK_TARGET_TOKENS` (~500) with `CHUNK_OVERLAP_TOKENS` (~60). Large tables are split by rows with header repetition rather than mid-cell cuts.
+7. **Embed** — LangChain `VoyageAIEmbeddings` (`voyage-4`, 1024 dims) embeds each chunk with `input_type=document`. The embedding input may include document/section context; stored `content` stays the clean chunk text.
 8. **Store** — Existing chunks for that document are replaced in one transaction; job → `succeeded`, document → `ready` (with `page_count`). Failures retry with backoff until `MAX_JOB_ATTEMPTS`, then both sides go `failed`.
 
 Realtime on `documents` lets the UI show live status badges.

@@ -74,7 +74,7 @@ Browser ──► Vercel (Next.js)
 7. Keep functions small and testable. Write tests for the chunker, the retrieval SQL function, and the API route validation.
 8. Log structured events (document id, job id, durations) in the worker. Never log full document text or secrets.
 9. If a library API is uncertain, check its current docs rather than guessing. Pin dependency versions.
-10. Prefer simple solutions. Do not add Redis, Celery, LangChain, or LlamaIndex. We are building the pipeline ourselves.
+10. Prefer simple solutions. Do not add Redis, Celery, or LlamaIndex. The worker may use LangChain for text splitting and Voyage embeddings; keep custom PyMuPDF parse, Postgres hybrid retrieval, and the Vercel AI SDK chat path.
 
 ## Environment variables (create `.env.example` files for both apps)
 
@@ -164,7 +164,7 @@ Feed these to Cursor one at a time.
 
 **Goal:** turn parsed elements into searchable chunks.
 
-- Structure-aware chunking: split on headings and sections first, then paragraphs; target `CHUNK_TARGET_TOKENS` (default \~500) with `CHUNK_OVERLAP_TOKENS` (default \~60). Never split a table; tables become their own chunks (split by rows only if enormous, repeating the header row).
+- Structure-aware chunking: split on headings and sections first, then paragraphs via LangChain `RecursiveCharacterTextSplitter` (token length function); target `CHUNK_TARGET_TOKENS` (default \~500) with `CHUNK_OVERLAP_TOKENS` (default \~60). Never split a table mid-cell; tables become their own chunks (split by rows only if enormous, repeating the header row). Embeddings use LangChain `VoyageAIEmbeddings`.
 - Each chunk stores `page_start`, `page_end`, `section_title`, `token_count`, and metadata.
 - Prepend a short context line (document title + section heading) to the text that gets embedded, but store the clean `content` separately for display and citation.
 - Embedding client behind an interface (`embed_documents`, `embed_query`), with batching, retry with exponential backoff, and rate-limit handling.

@@ -26,7 +26,7 @@ Browser (AskMyPDFs) ── signed upload ──► Private PDF storage
 | Piece | Role |
 | --- | --- |
 | **Web app** | Sign-in, uploads, chat, citations, retrieval |
-| **Worker** | Parses PDFs, chunks text, creates embeddings |
+| **Worker** | Parses PDFs, LangChain-chunks text, Voyage-embeds |
 | **Database & storage** | Auth, private files, vector + keyword search, live status |
 
 There is no separate Redis queue. Jobs live in Postgres and are claimed safely one at a time.
@@ -50,8 +50,8 @@ How a PDF becomes searchable:
 3. **Queue** — The app marks the file as queued and notifies the worker.
 4. **Claim** — The worker picks up the job and sets status to processing.
 5. **Parse** — Text is extracted per page (tables become Markdown; headers/footers are cleaned up).
-6. **Chunk** — Content is split into overlapping, structure-aware passages with page numbers.
-7. **Embed** — Each chunk gets a vector embedding for semantic search.
+6. **Chunk** — LangChain splits content into overlapping, structure-aware passages with page numbers.
+7. **Embed** — LangChain Voyage embeds each chunk for semantic search.
 8. **Store** — Chunks are saved; the document becomes **ready**.
 
 ---
