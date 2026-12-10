@@ -10,7 +10,7 @@ On startup the worker:
 2. Claims one `queued` job with `FOR UPDATE SKIP LOCKED`
 3. Downloads the PDF from private Storage to a temp file
 4. Parses with PyMuPDF (per-page blocks, tables→markdown, header/footer strip). **OCR is skipped** — low-text pages are flagged in logs/metadata
-5. Chunks (structure-aware), embeds with Voyage (`voyage-4`), replaces `chunks` rows
+5. Chunks (LangChain structure-aware splitter), embeds with LangChain Voyage (`voyage-4`), replaces `chunks` rows
 6. Marks the job `succeeded`, sets `page_count`, document `ready` (or retries / fails)
 
 `POST /jobs/wake` (Bearer `WORKER_SHARED_SECRET`) interrupts the poll sleep so work starts immediately after upload.

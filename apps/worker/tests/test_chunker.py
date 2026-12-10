@@ -42,7 +42,15 @@ def test_overlap_and_section_title() -> None:
     chunks = chunk_elements(elements, target_tokens=25, overlap_tokens=5)
     assert len(chunks) >= 2
     assert all(c.section_title == "Intro" for c in chunks)
-    # Second chunk should carry overlap tokens from the first when buffer resets.
+    assert all(
+        c.metadata.get("splitter") == "langchain.RecursiveCharacterTextSplitter"
+        for c in chunks
+        if c.metadata.get("kind") == "text"
+    )
+    # LangChain overlap should share tokens across adjacent text chunks.
+    first_tokens = set(chunks[0].content.split())
+    second_tokens = set(chunks[1].content.split())
+    assert first_tokens & second_tokens
     assert chunks[0].page_start == 1
     assert chunks[-1].page_end == 2
 
@@ -56,3 +64,12 @@ def test_page_ranges_span_multiple_paragraphs() -> None:
     assert len(chunks) == 1
     assert chunks[0].page_start == 3
     assert chunks[0].page_end == 4
+
+
+def test_uses_langchain_splitter_metadata() -> None:
+    elements = [
+        ParsedElement(page=1, type="paragraph", text=" ".join(f"t{i}" for i in range(80))),
+    ]
+    chunks = chunk_elements(elements, target_tokens=20, overlap_tokens=2)
+    assert len(chunks) >= 2
+    assert chunks[0].metadata.get("splitter") == "langchain.RecursiveCharacterTextSplitter"

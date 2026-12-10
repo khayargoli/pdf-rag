@@ -1,9 +1,11 @@
-"""Structure-aware chunking over parsed PDF elements."""
+"""Structure-aware chunking over parsed PDF elements via LangChain splitters."""
 
 from __future__ import annotations
 
+from langchain_text_splitters import RecursiveCharacterTextSplitter
+
 from app.chunking.models import ChunkDraft
-from app.chunking.tokens import estimate_tokens, take_overlap_text
+from app.chunking.tokens import estimate_tokens
 from app.parse.models import ParsedElement
 
 
@@ -17,8 +19,9 @@ def chunk_elements(
     """
     Chunk by heading/section, then paragraphs.
 
-    Tables are never split mid-cell; oversized tables split by rows with the
-    header row repeated. Overlap is applied between consecutive text chunks.
+    Text runs are split with LangChain ``RecursiveCharacterTextSplitter`` using
+    the same token estimator as before. Tables are never split mid-cell;
+    oversized tables split by rows with the header row repeated.
     """
     if target_tokens < 1:
         raise ValueError("target_tokens must be >= 1")
@@ -26,46 +29,71 @@ def chunk_elements(
         raise ValueError("overlap_tokens must be >= 0")
 
     table_limit = max_table_tokens if max_table_tokens is not None else target_tokens * 3
+    splitter = RecursiveCharacterTextSplitter(
+        chunk_size=target_tokens,
+        chunk_overlap=overlap_tokens,
+        length_function=estimate_tokens,
+        separators=["\n\n", "\n", ". ", " ", ""],
+        keep_separator=False,
+    )
 
     chunks: list[ChunkDraft] = []
     section_title: str | None = None
     buf_parts: list[str] = []
     buf_pages: list[int] = []
-    buf_tokens = 0
-    pending_overlap = ""
     last_page = 1
 
-    def flush() -> None:
-        nonlocal buf_parts, buf_pages, buf_tokens, pending_overlap
+    def flush_text() -> None:
+        nonlocal buf_parts, buf_pages
         if not buf_parts:
             return
         content = "\n\n".join(p for p in buf_parts if p.strip()).strip()
         if not content:
-            buf_parts, buf_pages, buf_tokens = [], [], 0
+            buf_parts, buf_pages = [], []
             return
+
         pages = buf_pages or [last_page]
-        chunk = ChunkDraft(
-            page_start=min(pages),
-            page_end=max(pages),
-            section_title=section_title,
-            content=content,
-            token_count=estimate_tokens(content),
-            metadata={"kind": "text"},
+        page_start = min(pages)
+        page_end = max(pages)
+        docs = splitter.create_documents(
+            [content],
+            metadatas=[
+                {
+                    "section_title": section_title,
+                    "page_start": page_start,
+                    "page_end": page_end,
+                    "kind": "text",
+                }
+            ],
         )
-        chunks.append(chunk)
-        pending_overlap = take_overlap_text(content, overlap_tokens)
-        buf_parts, buf_pages, buf_tokens = [], [], 0
+        for doc in docs:
+            piece = doc.page_content.strip()
+            if not piece:
+                continue
+            meta = dict(doc.metadata)
+            meta["splitter"] = "langchain.RecursiveCharacterTextSplitter"
+            chunks.append(
+                ChunkDraft(
+                    page_start=int(meta.get("page_start", page_start)),
+                    page_end=int(meta.get("page_end", page_end)),
+                    section_title=meta.get("section_title"),
+                    content=piece,
+                    token_count=estimate_tokens(piece),
+                    metadata=meta,
+                )
+            )
+        buf_parts, buf_pages = [], []
 
     for elem in elements:
         last_page = elem.page
 
         if elem.type == "heading":
-            flush()
+            flush_text()
             section_title = elem.text.strip() or section_title
             continue
 
         if elem.type == "table":
-            flush()
+            flush_text()
             chunks.extend(
                 _chunk_table(
                     elem,
@@ -73,51 +101,15 @@ def chunk_elements(
                     table_limit=table_limit,
                 )
             )
-            pending_overlap = ""
             continue
 
-        # paragraph
         text = elem.text.strip()
         if not text:
             continue
-        tokens = estimate_tokens(text)
-
-        # Start a new buffer with overlap from previous chunk if empty.
-        if not buf_parts and pending_overlap:
-            buf_parts.append(pending_overlap)
-            buf_tokens = estimate_tokens(pending_overlap)
-
-        if buf_parts and buf_tokens + tokens > target_tokens:
-            flush()
-            if pending_overlap:
-                buf_parts.append(pending_overlap)
-                buf_tokens = estimate_tokens(pending_overlap)
-
-        # If a single paragraph is huge, split by sentences/words roughly.
-        if tokens > target_tokens:
-            if buf_parts:
-                flush()
-            for piece in _split_long_text(text, target_tokens, overlap_tokens):
-                piece_tokens = estimate_tokens(piece)
-                chunks.append(
-                    ChunkDraft(
-                        page_start=elem.page,
-                        page_end=elem.page,
-                        section_title=section_title,
-                        content=piece,
-                        token_count=piece_tokens,
-                        metadata={"kind": "text", "split": "long_paragraph"},
-                    )
-                )
-            pending_overlap = take_overlap_text(text, overlap_tokens)
-            buf_parts, buf_pages, buf_tokens = [], [], 0
-            continue
-
         buf_parts.append(text)
         buf_pages.append(elem.page)
-        buf_tokens += tokens
 
-    flush()
+    flush_text()
     return chunks
 
 
@@ -127,6 +119,7 @@ def _chunk_table(
     section_title: str | None,
     table_limit: int,
 ) -> list[ChunkDraft]:
+    """Keep tables intact when possible; split oversized markdown tables by rows."""
     text = elem.text.strip()
     tokens = estimate_tokens(text)
     if tokens <= table_limit:
@@ -155,7 +148,6 @@ def _chunk_table(
         ]
 
     header = lines[0]
-    # Keep separator row if present (markdown tables).
     body_start = 1
     sep: str | None = None
     if len(lines) > 1:
@@ -196,18 +188,3 @@ def _chunk_table(
     if batch:
         emit(batch)
     return out
-
-
-def _split_long_text(text: str, target_tokens: int, overlap_tokens: int) -> list[str]:
-    words = text.split()
-    if not words:
-        return []
-    pieces: list[str] = []
-    start = 0
-    while start < len(words):
-        end = min(len(words), start + target_tokens)
-        pieces.append(" ".join(words[start:end]))
-        if end >= len(words):
-            break
-        start = max(end - overlap_tokens, start + 1)
-    return pieces
